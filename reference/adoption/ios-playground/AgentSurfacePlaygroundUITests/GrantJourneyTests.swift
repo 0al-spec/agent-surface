@@ -434,9 +434,7 @@ final class GrantJourneyTests: XCTestCase {
 
     func testPhotosOpensAndClosesIndependently() {
         continueAfterFailure = false
-        let app = XCUIApplication()
-        app.launchArguments = ["--reset-demo"]
-        app.launch()
+        let app = launchWithoutGrant()
         tap(app.buttons["home.photos"])
         let libraryBar = app.navigationBars["Library"]
         XCTAssertTrue(libraryBar.waitForExistence(timeout: 3))
@@ -447,6 +445,14 @@ final class GrantJourneyTests: XCTestCase {
         XCTAssertLessThan(initialTitle.minX, 32)
         XCTAssertLessThan(initialTitle.maxX, app.buttons["photos.options"].frame.minX)
         XCTAssertTrue(app.buttons["photos.options"].frame.intersects(libraryBar.frame))
+        let bill = app.buttons["photo.2"]
+        XCTAssertTrue(bill.label.contains("Mortgage statement"))
+        tap(bill)
+        let statement = app.navigationBars["Mortgage statement"]
+        XCTAssertTrue(statement.waitForExistence(timeout: 3))
+        capture("93-mortgage-statement")
+        tap(statement.buttons["Close"])
+        XCTAssertTrue(statement.waitForNonExistence(timeout: 3))
         tap(app.tabBars.buttons["Collections"])
         XCTAssertTrue(app.navigationBars["Collections"].waitForExistence(timeout: 3))
         let collectionsTitle = app.navigationBars["Collections"].staticTexts["Collections"].firstMatch.frame
@@ -628,9 +634,7 @@ final class GrantJourneyTests: XCTestCase {
 
     func testExcludePhotoAndUndoFromLog() {
         continueAfterFailure = false
-        let app = XCUIApplication()
-        app.launchArguments = ["--reset-demo"]
-        app.launch()
+        let app = launchWithoutGrant()
         tap(app.buttons["home.skydive"])
         tap(app.buttons["chat.photos"])
         let primary = app.buttons["grant.primary"]
@@ -640,8 +644,12 @@ final class GrantJourneyTests: XCTestCase {
         tap(app.buttons["scope.toggleAll"])
         XCTAssertFalse(primary.isEnabled)
         tap(app.buttons["scope.toggleAll"])
-        tap(app.buttons["scope.item.0"])
-        XCTAssertFalse(app.buttons["scope.item.0"].isSelected)
+        let bill = app.buttons["scope.item.2"]
+        XCTAssertTrue(bill.label.contains("Mortgage statement"))
+        XCTAssertTrue(bill.isSelected)
+        capture("94-mortgage-selected")
+        tap(bill)
+        XCTAssertFalse(bill.isSelected)
         XCTAssertTrue(app.staticTexts["23 of 24 selected"].exists)
         capture("81-exclusion")
         tap(primary)
@@ -650,7 +658,7 @@ final class GrantJourneyTests: XCTestCase {
         tap(primary)
         let bar = app.buttons["photos.agentAccess"]
         let progressed = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
-            bar.label.range(of: #"\b([2-9]|1[0-9]|2[0-2]) of 23"#, options: .regularExpression) != nil
+            bar.label.range(of: #"\b([3-9]|1[0-9]|2[0-2]) of 23"#, options: .regularExpression) != nil
         }, object: nil)
         XCTAssertEqual(XCTWaiter.wait(for: [progressed], timeout: 12), .completed)
         tap(app.buttons["photos.pauseResume"])
@@ -659,13 +667,25 @@ final class GrantJourneyTests: XCTestCase {
         capture("83-log")
         tap(app.buttons["history.review.organize"])
         XCTAssertTrue(app.buttons["history.photo.1"].waitForExistence(timeout: 4))
-        XCTAssertFalse(app.buttons["history.photo.0"].exists)
+        XCTAssertTrue(app.buttons["history.photo.3"].exists)
+        XCTAssertFalse(app.buttons["history.photo.2"].exists)
         capture("84-undo")
         tap(app.buttons["history.undo"])
         XCTAssertTrue(app.navigationBars["Activity Log"].waitForExistence(timeout: 4))
         XCTAssertFalse(app.buttons["history.review.organize"].exists)
         XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH %@", "Removed ")).firstMatch.exists)
         capture("85-undone")
+        tap(app.buttons["Close"])
+        tap(bar)
+        for _ in 0..<3 where !app.buttons["activity.protocol"].isHittable { app.swipeUp() }
+        tap(app.buttons["activity.protocol"])
+        for _ in 0..<4 where !app.buttons["protocol.checkScope"].isHittable { app.swipeUp() }
+        tap(app.buttons["protocol.checkScope"])
+        let result = app.staticTexts["protocol.scopeResult"]
+        XCTAssertTrue(result.waitForExistence(timeout: 3))
+        XCTAssertTrue(result.label.contains("Mortgage statement"))
+        XCTAssertTrue(result.label.contains("outside this Grant"))
+        capture("95-mortgage-blocked")
     }
 
     func testRestoreBatchFromActivityLogAfterRevoking() {

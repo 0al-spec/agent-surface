@@ -4,6 +4,28 @@ import Testing
 
 @MainActor
 struct DemoSessionTests {
+    @Test func mortgageCanBeExcludedBeforeIssuingTodaysGrant() throws {
+        let session = DemoSession()
+        var draft = GrantDraft.todaysOrganization
+        let candidates = session.matching(draft.scope)
+        let bills = candidates.filter(\.isMortgageStatement)
+        let bill = try #require(bills.first)
+        #expect(candidates.count == 24)
+        #expect(bills.count == 1)
+        #expect(!bill.isDuplicate)
+        draft.scope.setIncluded(false, ids: [bill.id])
+        session.issue(draft)
+        #expect(session.workTotal == 23)
+        #expect(session.asp.active?.photoIDs.contains(bill.id) == false)
+        #expect(session.checkScopeEnforcement().contains("Mortgage statement"))
+        #expect(session.asp.exchanges.last?.invocation.photoIDs == [bill.id])
+        #expect(session.asp.exchanges.last?.denial == "resource_out_of_scope")
+        for _ in 0..<46 { session.tick() }
+        #expect(session.organizedPhotos.count == 23)
+        #expect(!session.organizedPhotos.contains(bill))
+        #expect(session.photos.contains(bill))
+    }
+
     @Test func recentProgressCountsPhotosPerGrantAndKeepsIndividualEvidence() throws {
         let session = DemoSession()
         session.issue(.todaysOrganization)
@@ -27,7 +49,7 @@ struct DemoSessionTests {
         session.tick()
         session.tick()
         #expect(session.recentActivity.first?.photoIDs.count == 12)
-        #expect(session.checkScopeEnforcement().contains("Blocked"))
+        #expect(session.checkScopeEnforcement().contains("outside this Grant"))
         #expect(session.recentActivity.first?.latest.protocolEvidence?.denial == "resource_out_of_scope")
         #expect(session.recentActivity.count == 5)
         session.issue(.todaysOrganization)
@@ -44,7 +66,8 @@ struct DemoSessionTests {
         draft.scope.setIncluded(false, ids: [0, 3])
         session.issue(draft)
         #expect(session.workTotal == 22)
-        #expect(session.checkScopeEnforcement().contains("photo 0 is outside"))
+        #expect(session.checkScopeEnforcement().contains("outside this Grant"))
+        #expect(session.asp.exchanges.last?.invocation.photoIDs == [0])
         #expect(!session.duplicatePhotos.contains { $0.id == 3 })
         for _ in 0..<4 { session.tick() }
         let change = try #require(session.asp.state.pendingChanges.first)

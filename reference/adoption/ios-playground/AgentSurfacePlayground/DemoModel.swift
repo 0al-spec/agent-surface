@@ -150,6 +150,11 @@ struct DemoPhoto: Identifiable, Equatable, Codable {
     let isFavorite: Bool
     let isDuplicate: Bool
 
+    // Keep the same fixture IDs and serialized records on existing installs.
+    // Only the illustration and its presentation label change for this slot.
+    var isMortgageStatement: Bool { id == 2 }
+    var displayName: String { isMortgageStatement ? "Mortgage statement" : name }
+
     static let samples: [DemoPhoto] = (0..<36).map { index in
         let names = ["Lake reflections", "Mountain light", "Forest walk", "Summer meadow", "By the water", "Alpine afternoon"]
         let image = (index / 2) % names.count
@@ -502,7 +507,7 @@ final class DemoSession {
             let exchange = try asp.perform(request, at: .now)
             record(exchange)
             return exchange.denial == "resource_out_of_scope"
-                ? "Blocked: photo \(photo.id) is outside this Grant. No Photos action was dispatched. The denial is in Activity Log."
+                ? "“\(photo.displayName)” is outside this Grant. The runtime blocked the request before it reached Photos. See Activity Log."
                 : "Result: \(exchange.denial ?? "allowed"). See the recorded decision in Activity Log."
         } catch { return error.localizedDescription }
     }

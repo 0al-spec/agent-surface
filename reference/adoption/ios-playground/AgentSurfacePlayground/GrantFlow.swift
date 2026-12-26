@@ -285,7 +285,7 @@ struct SelectionThumbnails: View {
         let preview = Array(photos.prefix(3))
         HStack(spacing: -20) {
             ForEach(preview) { photo in
-                Image(photo.asset).resizable().scaledToFill()
+                PhotoArtwork(photo: photo)
                     .frame(width: 34, height: 38)
                     .clipShape(.rect(cornerRadius: 7))
                     .overlay { RoundedRectangle(cornerRadius: 7).strokeBorder(.white.opacity(0.85), lineWidth: 1) }
@@ -486,7 +486,7 @@ private struct ScopeEditor: View {
                                     .contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
-                            .accessibilityLabel("\(photo.name), item \(photo.id + 1)")
+                            .accessibilityLabel("\(photo.displayName), item \(photo.id + 1)")
                             .accessibilityHint(included ? "Double-tap to exclude" : "Double-tap to include")
                             .accessibilityAddTraits(included ? .isSelected : [])
                             .accessibilityIdentifier("scope.item.\(photo.id)")

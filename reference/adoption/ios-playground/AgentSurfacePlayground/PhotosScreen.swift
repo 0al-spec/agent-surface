@@ -140,7 +140,7 @@ private struct PhotoSearch: View {
         let term = query.trimmingCharacters(in: .whitespacesAndNewlines)
         let picks = "Skydive Picks".localizedCaseInsensitiveContains(term) ? session.organizedPhotos : []
         let matches = session.photos.filter {
-            term.isEmpty || $0.name.localizedCaseInsensitiveContains(term)
+            term.isEmpty || $0.displayName.localizedCaseInsensitiveContains(term)
                 || $0.album.rawValue.localizedCaseInsensitiveContains(term)
                 || picks.contains($0)
         }
@@ -165,10 +165,66 @@ struct PhotoGrid: View {
                     PhotoTile(photo: photo)
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("\(photo.name), photo \(photo.id + 1)")
+                .accessibilityLabel("\(photo.displayName), photo \(photo.id + 1)")
                 .accessibilityIdentifier("\(identifierPrefix).\(photo.id)")
             }
         }
+    }
+}
+
+/// One rendering path for a library image, from stacked thumbnails to full screen.
+struct PhotoArtwork: View {
+    let photo: DemoPhoto
+    var contentMode: ContentMode = .fill
+
+    var body: some View {
+        if photo.isMortgageStatement {
+            MortgageStatement()
+                .aspectRatio(1, contentMode: contentMode)
+                .accessibilityLabel("Sample mortgage statement, $1,840 due")
+        } else {
+            Image(photo.asset).resizable().aspectRatio(contentMode: contentMode)
+        }
+    }
+}
+
+private struct MortgageStatement: View {
+    private let ink = Color(red: 0.09, green: 0.13, blue: 0.28)
+    private let blue = Color(red: 0.19, green: 0.33, blue: 0.85)
+
+    var body: some View {
+        GeometryReader { proxy in
+            let side = min(proxy.size.width, proxy.size.height)
+            ZStack {
+                LinearGradient(colors: [Color(red: 0.81, green: 0.89, blue: 1),
+                                        Color(red: 0.44, green: 0.55, blue: 0.98)],
+                               startPoint: .topLeading, endPoint: .bottomTrailing)
+                VStack(spacing: side * 0.035) {
+                    Image(systemName: "house.fill")
+                        .font(.system(size: side * 0.22, weight: .medium))
+                        .foregroundStyle(blue.gradient)
+                    Text(verbatim: "Mortgage")
+                        .font(.system(size: side * 0.122, weight: .bold, design: .rounded))
+                    Rectangle().fill(ink.opacity(0.16))
+                        .frame(width: side * 0.54, height: max(0.5, side * 0.006))
+                    VStack(spacing: side * 0.008) {
+                        Text(verbatim: "AMOUNT DUE")
+                            .font(.system(size: side * 0.045, weight: .semibold))
+                            .tracking(side * 0.005)
+                            .foregroundStyle(ink.opacity(0.65))
+                        Text(verbatim: "$1,840.00")
+                            .font(.system(size: side * 0.098, weight: .bold, design: .rounded))
+                    }
+                }
+                .lineLimit(1)
+                .foregroundStyle(ink)
+                .frame(width: side * 0.71, height: side * 0.8)
+                .background(.white, in: .rect(cornerRadius: side * 0.065))
+                .compositingGroup()
+                .shadow(color: ink.opacity(0.24), radius: side * 0.035, y: side * 0.023)
+            }
+        }
+        .accessibilityElement(children: .ignore)
     }
 }
 
@@ -178,7 +234,7 @@ struct PhotoTile: View {
         Color.clear
             .aspectRatio(1, contentMode: .fit)
             .overlay {
-                Image(photo.asset).resizable().scaledToFill()
+                PhotoArtwork(photo: photo)
             }
             .clipped()
             .overlay(alignment: .bottomLeading) {
@@ -211,10 +267,10 @@ struct PhotoCollections: View {
                     album("Favorites", cover: "Travel4") { session.photos.filter(\.isFavorite) }
                     album("Videos", cover: "Travel5") { session.photos.filter(\.isVideo) }
                     Button { session.sheet = .trash } label: {
-                        CollectionTile(title: "Recently Deleted", asset: nil, symbol: "trash")
+                        CollectionTile(title: "Recently Deleted", photo: nil, symbol: "trash")
                     }
                     Button { session.sheet = .history } label: {
-                        CollectionTile(title: "Activity Log", asset: nil, symbol: "clock.arrow.circlepath")
+                        CollectionTile(title: "Activity Log", photo: nil, symbol: "clock.arrow.circlepath")
                     }
                 }
                 CollectionRow(title: "Albums") {
@@ -239,7 +295,7 @@ struct PhotoCollections: View {
                 .navigationSubtitle("\(current.count) items")
                 .navigationBarTitleDisplayMode(.inline)
         } label: {
-            CollectionTile(title: title, asset: preview.first { $0.asset == cover }?.asset ?? preview.first?.asset,
+            CollectionTile(title: title, photo: preview.first { !$0.isMortgageStatement && $0.asset == cover } ?? preview.first,
                            large: large)
         }
         .disabled(preview.isEmpty)
@@ -287,7 +343,7 @@ private struct CollectionRow<Content: View>: View {
 
 private struct CollectionTile: View {
     let title: String
-    let asset: String?
+    let photo: DemoPhoto?
     var symbol = "photo"
     var large = false
 
@@ -295,14 +351,14 @@ private struct CollectionTile: View {
         Color(uiColor: .secondarySystemFill)
             .aspectRatio(1, contentMode: .fit)
             .overlay {
-                if let asset {
-                    Image(asset).resizable().scaledToFill()
+                if let photo {
+                    PhotoArtwork(photo: photo)
                 } else {
                     Image(systemName: symbol).font(.title).offset(y: -10)
                 }
             }
             .overlay {
-                if asset != nil {
+                if photo != nil {
                     LinearGradient(colors: [.clear, .black.opacity(0.65)],
                                    startPoint: .center, endPoint: .bottom)
                 }
@@ -310,7 +366,7 @@ private struct CollectionTile: View {
             .overlay(alignment: .bottomLeading) {
                 Text(title)
                     .font(large ? .title2.bold() : .caption.weight(.medium))
-                    .foregroundStyle(asset == nil ? Color.primary : .white)
+                    .foregroundStyle(photo == nil ? Color.primary : .white)
                     .multilineTextAlignment(.leading)
                     .padding(large ? 18 : 10)
             }
@@ -327,9 +383,9 @@ struct PhotoDetail: View {
         NavigationStack {
             ZStack {
                 Color.black.ignoresSafeArea()
-                Image(photo.asset).resizable().scaledToFit()
+                PhotoArtwork(photo: photo, contentMode: .fit)
             }
-            .navigationTitle(photo.name)
+            .navigationTitle(photo.displayName)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) { SheetCloseButton() }

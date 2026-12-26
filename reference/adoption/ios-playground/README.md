@@ -83,7 +83,9 @@ build; the example paths above are placeholders, not permission to bypass them.
 2. Tap **Настроить доступ в Photos** in the reply. Photos proposes **Organize**
    for photos taken today across all albums. Tap **Allow 24 Photos** to
    authorize the task immediately. To narrow access first, tap **Today**,
-   uncheck a thumbnail and tap **Apply Scope**. Confirm **Allow 23 Photos**.
+   uncheck the **Mortgage statement** in the first row and tap **Apply Scope**.
+   Confirm **Allow 23 Photos**. The statement stays in your library. To check
+   the exclusion, open **Agent Access → Protocol Details → Check Photo Scope**.
    The count reflects the current sample library. Declining leaves Photos open
    without issuing a Grant. The chat itself cannot issue one.
 3. Close Photos to see the same task in the conversation. With an existing
@@ -149,8 +151,9 @@ pauses. The clock checks expiry every second. Background time is finite.
     invalidates pending approvals; Resume uses a new session generation.
 
 The initial library has 36 items, of which 24 match Vacation + Today + Photos.
-Twelve of those are explicitly marked sample duplicates. Their repeated images
-are intentional. Dates are fixture metadata relative to the demo scenario,
+Twelve of those are explicitly marked sample duplicates. The third thumbnail
+is a fictional mortgage statement. It uses an existing sample ID so saved demo
+libraries also show it. Dates are fixture metadata relative to the demo scenario,
 not EXIF values. Grant deadlines use the actual clock. Session and 1 Hour grants
 have a one-hour upper bound; Today ends at local midnight, within 24 hours.
 Revocation, replacement or reset can end access sooner. A running task restored

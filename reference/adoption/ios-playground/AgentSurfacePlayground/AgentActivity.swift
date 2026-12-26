@@ -315,7 +315,7 @@ private struct ProgressReceipts: View {
                             .frame(width: 48, height: 48)
                             .clipShape(.rect(cornerRadius: 8))
                         VStack(alignment: .leading, spacing: 3) {
-                            Text(photo.name)
+                            Text(photo.displayName)
                             Text("Photo \(id + 1)").font(.caption).foregroundStyle(.secondary)
                         }
                     }
@@ -570,17 +570,17 @@ struct RecentlyDeletedSheet: View {
                     Section("\(session.recentlyDeleted.count) photos") {
                         ForEach(session.recentlyDeleted) { photo in
                             HStack(spacing: 12) {
-                                Image(photo.asset).resizable().scaledToFill()
+                                PhotoArtwork(photo: photo)
                                     .frame(width: 48, height: 48).clipShape(.rect(cornerRadius: 8))
                                 VStack(alignment: .leading, spacing: 3) {
-                                    Text(photo.name).font(.subheadline)
+                                    Text(photo.displayName).font(.subheadline)
                                     Text(photo.album.rawValue).font(.caption).foregroundStyle(.secondary)
                                 }
                                 Spacer()
                                 Button { session.restorePhotos([photo.id]) } label: {
                                     Image(systemName: "arrow.uturn.backward")
                                 }.buttonStyle(.borderless)
-                                    .accessibilityLabel("Restore \(photo.name)")
+                                    .accessibilityLabel("Restore \(photo.displayName)")
                             }
                         }
                     }
