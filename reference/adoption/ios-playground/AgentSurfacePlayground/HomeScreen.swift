@@ -93,7 +93,7 @@ struct HomeWidgets: View {
             }
             .padding(18)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .frame(height: 156)
+            .aspectRatio(1, contentMode: .fit)
             .background(.regularMaterial, in: .rect(cornerRadius: 25))
             ZStack(alignment: .bottomLeading) {
                 Color.clear.overlay { Image("Travel1").resizable().scaledToFill() }
@@ -104,7 +104,7 @@ struct HomeWidgets: View {
                 }.foregroundStyle(.white).padding(14)
             }
             .frame(maxWidth: .infinity)
-            .frame(height: 156)
+            .aspectRatio(1, contentMode: .fit)
             .clipShape(.rect(cornerRadius: 25))
         }
     }

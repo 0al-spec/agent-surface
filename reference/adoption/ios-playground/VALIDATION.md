@@ -1,5 +1,14 @@
 # Validation
 
+## Square home widgets
+
+Both home widgets use a 1:1 aspect ratio instead of a fixed 156-point height.
+`square-widgets.xcresult`: the existing Photos launch/close UI scenario passed.
+Inspected `square-widgets-home.png` from the iPhone Air simulator: the calendar
+and photo cards are equally sized squares. The signed device build and signature
+verification passed; the update was installed and launched on physical Air.
+Physical-screen appearance was not independently inspected.
+
 ## In-app activity overlay
 
 The fallback activity now overlays each foreground screen's content below native
