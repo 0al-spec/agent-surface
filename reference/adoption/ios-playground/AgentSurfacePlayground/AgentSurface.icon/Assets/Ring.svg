@@ -1,0 +1,53 @@
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <path id="band" d="M851.076 283.290 A409 409 0 1 1 740.710 172.924 L667.456 281.528 A278 278 0 1 0 742.472 356.544 Z"/>
+    <radialGradient id="glass" gradientUnits="userSpaceOnUse" cx="512" cy="512" r="409">
+      <stop offset="0.679" stop-color="#b5d3ff" stop-opacity="0.75"/>
+      <stop offset="0.700" stop-color="#dfedff" stop-opacity="0.32"/>
+      <stop offset="0.742" stop-color="#9fbbea" stop-opacity="0.20"/>
+      <stop offset="0.838" stop-color="#80a5d7" stop-opacity="0.28"/>
+      <stop offset="0.930" stop-color="#85a9dc" stop-opacity="0.26"/>
+      <stop offset="0.964" stop-color="#88acdf" stop-opacity="0.37"/>
+      <stop offset="0.992" stop-color="#e2f1ff" stop-opacity="0.67"/>
+      <stop offset="1" stop-color="#f0fbff" stop-opacity="0.92"/>
+    </radialGradient>
+    <radialGradient id="shine" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="1" gradientTransform="translate(292 217) rotate(-36) scale(207 64)">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.98"/>
+      <stop offset="0.46" stop-color="#ffffff" stop-opacity="0.57"/>
+      <stop offset="0.76" stop-color="#ffffff" stop-opacity="0.18"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="reflection" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="1" gradientTransform="translate(802 755) rotate(-46) scale(245 67)">
+      <stop offset="0" stop-color="#cae9ff" stop-opacity="0.87"/>
+      <stop offset="0.46" stop-color="#cae9ff" stop-opacity="0.52"/>
+      <stop offset="0.76" stop-color="#cae9ff" stop-opacity="0.12"/>
+      <stop offset="1" stop-color="#cae9ff" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="edge" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="1" gradientTransform="translate(545 873) rotate(-4) scale(162 58)">
+      <stop offset="0" stop-color="#f3fcff" stop-opacity="0.64"/>
+      <stop offset="0.46" stop-color="#dceeff" stop-opacity="0.40"/>
+      <stop offset="0.76" stop-color="#dceeff" stop-opacity="0.12"/>
+      <stop offset="1" stop-color="#dceeff" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="cut" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="1" gradientTransform="translate(707 230) rotate(-56) scale(128 52)">
+      <stop offset="0" stop-color="#8abfff" stop-opacity="0.52"/>
+      <stop offset="0.46" stop-color="#8abfff" stop-opacity="0.24"/>
+      <stop offset="0.76" stop-color="#8abfff" stop-opacity="0.07"/>
+      <stop offset="1" stop-color="#8abfff" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="cutInner" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="1" gradientTransform="translate(792 317) rotate(-34) scale(133 39)">
+      <stop offset="0" stop-color="#c4e4ff" stop-opacity="0.56"/>
+      <stop offset="0.46" stop-color="#c4e4ff" stop-opacity="0.26"/>
+      <stop offset="0.76" stop-color="#c4e4ff" stop-opacity="0.08"/>
+      <stop offset="1" stop-color="#c4e4ff" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <use xlink:href="#band" fill="url(#glass)"/>
+  <use xlink:href="#band" fill="url(#shine)"/>
+  <use xlink:href="#band" fill="url(#reflection)"/>
+  <use xlink:href="#band" fill="url(#edge)"/>
+  <use xlink:href="#band" fill="url(#cut)"/>
+  <use xlink:href="#band" fill="url(#cutInner)"/>
+  <path fill="#e5f5ff" fill-opacity=".94" d="M740.71 172.91 Q690 221 667.46 281.53 Q712 232 740.71 172.91Z"/>
+  <path fill="#e7f4ff" fill-opacity=".94" d="M851.08 283.29 Q791 309 742.47 356.54 Q800 339 851.08 283.29Z"/>
+</svg>

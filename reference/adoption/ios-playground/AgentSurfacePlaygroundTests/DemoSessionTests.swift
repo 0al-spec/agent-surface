@@ -1,0 +1,271 @@
+import Foundation
+import Testing
+@testable import AgentSurfacePlayground
+
+@MainActor
+struct DemoSessionTests {
+    @Test func scopeComposesIndependentFilters() {
+        let session = DemoSession()
+        var scope = PhotoScope()
+        #expect(session.matching(scope).count == 24)
+        scope.date = .lastHour
+        #expect(session.matching(scope).count == 8)
+        scope.favoritesOnly = true
+        #expect(session.matching(scope).count == 3)
+        scope.media = .videos
+        #expect(session.matching(scope).isEmpty)
+    }
+
+    @Test func draftChangesDoNotMutateActiveGrant() {
+        let session = DemoSession()
+        session.issue(GrantDraft())
+        var edited = session.grant!
+        edited.select(.fullAccess)
+        #expect(session.grant?[rule: .delete] == .deny)
+    }
+
+    @Test func chatProposesTodayWithoutIssuingAccess() {
+        let session = DemoSession()
+        let proposal = GrantDraft.todaysOrganization
+        #expect(proposal.preset == .organize)
+        #expect(proposal.scope == PhotoScope(album: .all, date: .today, media: .photos))
+        #expect(proposal[rule: .view] == .allow)
+        #expect(proposal[rule: .organize] == .allow)
+        #expect(proposal[rule: .delete] == .ask)
+        #expect(session.matching(proposal.scope).count == 24)
+        #expect(!session.isAuthorized)
+        #expect(session.grant == nil)
+        #expect(session.receipts.isEmpty)
+    }
+
+    @Test func organizationTakesTwoTicksPerPhotoAndReviewStillTakesOne() {
+        let start = Date.now
+        for draft in [GrantDraft.todaysOrganization, GrantDraft()] {
+            let session = DemoSession()
+            session.issue(draft, at: start)
+            let ticks = draft.preset == .organize ? 2 : 1
+            for second in 1...(24 * ticks) {
+                session.tick(at: start.addingTimeInterval(Double(second)))
+                #expect(session.progress == second / ticks)
+                #expect(session.state == (second == 24 * ticks ? .completed : .running))
+            }
+            #expect(session.asp.exchanges.count == 24)
+        }
+    }
+
+    @Test func organizationChecksExpiryOnEveryTickAndDoesNotCarryTimeAcrossGrants() {
+        let session = DemoSession()
+        var draft = GrantDraft.todaysOrganization
+        draft.duration = .hour
+        let start = Date.now
+        session.issue(draft, at: start)
+        session.tick(at: start)
+        session.issue(draft, at: start)
+        session.tick(at: start.addingTimeInterval(1))
+        #expect(session.progress == 0)
+        session.tick(at: start.addingTimeInterval(2))
+        #expect(session.progress == 1)
+        session.tick(at: start.addingTimeInterval(3600))
+        #expect(session.state == .expired)
+        #expect(session.progress == 1)
+    }
+
+    @Test func pauseAndRevocationStopProgress() {
+        let session = DemoSession()
+        session.issue(GrantDraft())
+        session.tick()
+        #expect(session.progress == 1)
+        session.togglePause()
+        session.tick()
+        #expect(session.progress == 1)
+        session.togglePause()
+        session.tick()
+        #expect(session.progress == 2)
+        session.revoke()
+        session.tick()
+        #expect(session.progress == 2)
+        #expect(!session.isAuthorized)
+    }
+
+    @Test func deniedDeletionDoesNotPresentApproval() {
+        let session = DemoSession()
+        session.issue(GrantDraft())
+        session.requestDeletion()
+        #expect(session.sheet != .approval)
+        #expect(session.photos.count == 36)
+    }
+
+    @Test func approvalMovesOnlyCapturedScopedDuplicatesOnce() {
+        let session = DemoSession()
+        var draft = GrantDraft()
+        draft.select(.organize)
+        session.issue(draft)
+        session.requestDeletion()
+        #expect(session.pendingPhotos.count == 12)
+        #expect(session.photos.count == 36)
+        #expect(session.confirmDeletion())
+        #expect(session.photos.count == 24)
+        #expect(session.recentlyDeleted.count == 12)
+        #expect(Set(session.photos.map(\.id)).isDisjoint(with: Set(session.recentlyDeleted.map(\.id))))
+        #expect(session.photos.filter { $0.album == .weekends }.count == 12)
+        #expect(!session.confirmDeletion())
+        #expect(session.photos.count == 24)
+    }
+
+    @Test func revocationAndExpiryInvalidatePendingApproval() {
+        for shouldRevoke in [true, false] {
+            let session = DemoSession()
+            var draft = GrantDraft()
+            draft.select(.organize)
+            draft.duration = .hour
+            let issued = Date.now
+            session.issue(draft, at: issued)
+            session.requestDeletion()
+            if shouldRevoke { session.revoke() }
+            #expect(!session.confirmDeletion(at: shouldRevoke ? issued : issued.addingTimeInterval(3601)))
+            #expect(session.photos.count == 36)
+        }
+    }
+
+    @Test func newGrantInvalidatesOldApprovalAndResetRestoresLibrary() {
+        let session = DemoSession()
+        var draft = GrantDraft()
+        draft.select(.organize)
+        session.issue(draft)
+        session.requestDeletion()
+        session.issue(draft)
+        #expect(!session.confirmDeletion())
+        session.requestDeletion()
+        #expect(session.confirmDeletion())
+        session.reset()
+        #expect(session.photos.count == 36)
+        #expect(session.recentlyDeleted.isEmpty)
+        #expect(session.receipts.isEmpty)
+        #expect(session.grant == nil)
+    }
+
+    @Test func restoreAfterRevocationPreservesPhotosAndJournal() {
+        let session = DemoSession()
+        var draft = GrantDraft()
+        draft.select(.organize)
+        session.issue(draft)
+        session.requestDeletion()
+        #expect(session.confirmDeletion())
+        let recoverable = session.recentlyDeleted
+        session.revoke()
+        session.restorePhotos([recoverable[0].id])
+        #expect(session.photos.contains(recoverable[0]))
+        #expect(session.recentlyDeleted.count == 11)
+        session.restorePhotos(Set(recoverable.map(\.id)))
+        #expect(session.photos == DemoPhoto.samples)
+        #expect(session.recentlyDeleted.isEmpty)
+        #expect(!session.isAuthorized)
+        #expect(session.receipts.contains { $0.title == "Moved 12 photos to Recently Deleted" })
+        #expect(session.receipts.first?.title == "Restored 11 photos")
+        let records = session.receipts.count
+        session.restorePhotos(Set(recoverable.map(\.id)))
+        #expect(session.photos == DemoPhoto.samples)
+        #expect(session.receipts.count == records)
+    }
+
+
+    @Test func missingViewPermissionOffersReviewWithoutSilentlyResuming() {
+        for rule in [AccessRule.deny, .ask] {
+            let session = DemoSession()
+            var draft = GrantDraft()
+            draft[rule: .organize] = .allow
+            draft[rule: .view] = rule
+            session.issue(draft)
+            #expect(session.needsViewAccess)
+            session.togglePause()
+            #expect(session.sheet == .grant)
+            #expect(session.state == .paused)
+            session.tick()
+            #expect(session.progress == 0)
+            #expect(session.grant?[rule: .view] == rule)
+            draft[rule: .view] = .allow
+            session.issue(draft)
+            #expect(!session.needsViewAccess)
+            session.tick()
+            #expect(session.progress == 0)
+            session.tick()
+            #expect(session.progress == 1)
+        }
+    }
+
+    @Test func liveActivityCommandsAreIdempotentAndBoundToGrant() {
+        let session = DemoSession()
+        session.issue(GrantDraft())
+        let firstGrant = session.grantID
+        #expect(session.setPaused(true, for: firstGrant))
+        let receiptCount = session.receipts.count
+        #expect(session.setPaused(true, for: firstGrant))
+        #expect(session.state == .paused)
+        #expect(session.receipts.count == receiptCount)
+        #expect(session.setPaused(false, for: firstGrant))
+        session.tick()
+        #expect(session.progress == 1)
+        session.issue(GrantDraft())
+        #expect(!session.setPaused(true, for: firstGrant))
+        #expect(session.state == .running)
+    }
+
+    @Test func liveActivityCannotResumeExpiredRevokedOrDeniedAccess() {
+        let session = DemoSession()
+        var grant = GrantDraft()
+        grant.duration = .hour
+        let start = Date.now
+        session.issue(grant, at: start)
+        #expect(!session.setPaused(false, for: session.grantID, at: start.addingTimeInterval(3601)))
+        #expect(session.state == .expired)
+        session.issue(grant)
+        session.revoke()
+        #expect(!session.setPaused(false, for: session.grantID))
+        grant[rule: .organize] = .allow
+        grant[rule: .view] = .deny
+        session.issue(grant)
+        #expect(!session.setPaused(false, for: session.grantID))
+        #expect(session.progress == 0)
+        #expect(session.liveActivityState.status == .needsAccess)
+    }
+
+    @Test func coldLaunchRestoresPhotosAndGrantButInvalidatesApproval() throws {
+        let authorityStore = ASPMemoryStore()
+        let session = DemoSession(asp: ASPSystem(storage: authorityStore))
+        var grant = GrantDraft()
+        grant.select(.organize)
+        session.issue(grant)
+        session.tick()
+        session.tick()
+        session.requestDeletion()
+        #expect(session.confirmDeletion())
+        let data = try JSONEncoder().encode(session.snapshot)
+        let saved = try JSONDecoder().decode(DemoSessionSnapshot.self, from: data)
+        #expect(saved == session.snapshot)
+        let restored = DemoSession(asp: ASPSystem(storage: authorityStore))
+        restored.restore(saved)
+        #expect(restored.grantID == session.grantID)
+        #expect(restored.state == .paused)
+        #expect(restored.progress == 1)
+        #expect(restored.recentlyDeleted.count == 12)
+        #expect(Set(restored.receipts.map(\.title)) == Set(session.receipts.map(\.title)))
+        #expect(restored.approvedPhotoIDs.isEmpty)
+        #expect(restored.sheet == nil)
+        #expect(!restored.confirmDeletion())
+        #expect(restored.setPaused(false, for: restored.grantID))
+    }
+
+    @Test func backgroundExpirationPausesWithoutInventingProgress() {
+        let session = DemoSession()
+        session.issue(GrantDraft())
+        session.tick()
+        session.pauseForBackgroundLimit()
+        session.tick()
+        #expect(session.progress == 1)
+        #expect(session.liveActivityState.status == .paused)
+        #expect(session.receipts.first?.detail == "Background time ended. Resume to continue.")
+        session.reset()
+        #expect(session.grant == nil)
+        #expect(session.liveActivityState.status == .revoked)
+    }
+}
