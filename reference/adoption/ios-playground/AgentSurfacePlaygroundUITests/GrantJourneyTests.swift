@@ -2,24 +2,30 @@ import XCTest
 
 @MainActor
 final class GrantJourneyTests: XCTestCase {
-    func testHomeDockAndSearch() {
-        continueAfterFailure = false
+    private func launchWithoutGrant() -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = ["--reset-demo"]
         app.launch()
         let chat = app.buttons["home.skydive"]
-        let photos = app.buttons["home.photos"]
-        let settings = app.buttons["home.settings"]
-        let search = app.buttons["home.search"]
         XCTAssertTrue(chat.waitForExistence(timeout: 5))
         // A warm simulator launch can retain the previous task. Start a fresh
-        // process with --reset-demo before testing the no-Grant shortcut.
+        // process with --reset-demo before testing a new grant.
         if let status = chat.value as? String, !status.isEmpty {
             app.terminate()
             app.launch()
             XCTAssertTrue(chat.waitForExistence(timeout: 5))
             XCTAssertEqual(chat.value as? String ?? "", "")
         }
+        return app
+    }
+
+    func testHomeDockAndSearch() {
+        continueAfterFailure = false
+        let app = launchWithoutGrant()
+        let chat = app.buttons["home.skydive"]
+        let photos = app.buttons["home.photos"]
+        let settings = app.buttons["home.settings"]
+        let search = app.buttons["home.search"]
         capture("70-home-dock")
         XCTAssertEqual(chat.label, "Skydive")
         XCTAssertEqual(app.buttons.matching(identifier: "home.skydive").count, 1)
@@ -138,6 +144,36 @@ final class GrantJourneyTests: XCTestCase {
         XCTAssertFalse(app.buttons["activity.pauseResume"].exists)
     }
 
+    func testRecentActivityUpdatesWhileAccessIsOpen() {
+        continueAfterFailure = false
+        let app = launchWithoutGrant()
+        tap(app.buttons["home.photos"])
+        tap(app.buttons["photos.agentAccess"])
+        chooseOrganize(in: app)
+        tap(app.buttons["grant.primary"])
+        tap(app.buttons["photos.agentAccess"])
+        XCTAssertTrue(app.navigationBars["Agent Access"].waitForExistence(timeout: 4))
+        let summary = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Organized ")).firstMatch
+        for _ in 0..<3 where !summary.isHittable { app.swipeUp() }
+        XCTAssertTrue(summary.waitForExistence(timeout: 4))
+        XCTAssertTrue(summary.isHittable)
+        let initial = summary.label
+        capture("90-recent-before")
+        let advanced = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            summary.exists && summary.label != initial && summary.label.hasSuffix(" photos")
+        }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [advanced], timeout: 7), .completed)
+        capture("91-recent-after")
+        tap(summary)
+        XCTAssertTrue(app.navigationBars["Photo Receipts"].waitForExistence(timeout: 4))
+        let first = app.staticTexts["Photo 1"]
+        XCTAssertTrue(first.waitForExistence(timeout: 3))
+        capture("92-recent-receipts")
+        tap(first)
+        XCTAssertTrue(app.staticTexts["Hashes and bindings verified"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.staticTexts["Added 1 photo to Skydive Picks"].exists)
+    }
+
     func testExecutingASPGrantAndReceiptInspector() {
         continueAfterFailure = false
         let app = XCUIApplication()
@@ -189,9 +225,7 @@ final class GrantJourneyTests: XCTestCase {
 
     func testGrantApprovalAndRevocationJourney() {
         continueAfterFailure = false
-        let app = XCUIApplication()
-        app.launchArguments = ["--reset-demo"]
-        app.launch()
+        let app = launchWithoutGrant()
         capture("01-home")
         tap(app.buttons["home.photos"])
         XCTAssertTrue(app.navigationBars["Library"].waitForExistence(timeout: 3))

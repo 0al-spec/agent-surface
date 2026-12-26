@@ -134,8 +134,22 @@ struct ActivitySheet: View {
                         .accessibilityIdentifier("activity.log")
                 }
                 Section("Recent activity") {
-                    ForEach(session.recentActivity) { receipt in
-                        NavigationLink { ReceiptDetail(receipt: receipt) } label: { ReceiptRow(receipt: receipt) }
+                    ForEach(session.recentActivity) { item in
+                        NavigationLink {
+                            switch item.id {
+                            case .event:
+                                ReceiptDetail(receipt: item.latest)
+                            case .progress:
+                                ProgressReceipts(session: session, group: item.id)
+                            }
+                        } label: {
+                            switch item.id {
+                            case .event:
+                                ReceiptRow(receipt: item.latest)
+                            case .progress(_, let action):
+                                RecentProgressRow(action: action, count: item.photoIDs.count, date: item.latest.date)
+                            }
+                        }
                     }
                 }
                 Section {
@@ -252,6 +266,67 @@ struct GrantedScopeDetail: View {
         }
         .navigationTitle("Granted Photos")
         .sheet(item: $selection) { PhotoDetail(photo: $0) }
+    }
+}
+
+private struct RecentProgressRow: View {
+    let action: PhotoAction
+    let count: Int
+    let date: Date
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        Label {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(title)
+                    .font(.subheadline.weight(.medium))
+                    .contentTransition(.numericText())
+                    .animation(reduceMotion ? nil : .snappy, value: count)
+                HStack(spacing: 4) {
+                    Text(action == .organize ? "Skydive Picks ·" : "Photos ·")
+                    Text(date, style: .time)
+                }.font(.caption).foregroundStyle(.secondary)
+            }
+        } icon: { Image(systemName: action.symbol) }
+        .padding(.vertical, 4)
+    }
+
+    private var title: LocalizedStringResource {
+        if action == .organize {
+            return count == 1 ? "Organized 1 photo" : "Organized \(count) photos"
+        }
+        return count == 1 ? "Viewed 1 photo" : "Viewed \(count) photos"
+    }
+}
+
+private struct ProgressReceipts: View {
+    let session: DemoSession
+    let group: RecentActivity.ID
+
+    var body: some View {
+        List(session.receipts.filter { $0.activityID == group }) { receipt in
+            NavigationLink {
+                ReceiptDetail(receipt: receipt)
+            } label: {
+                HStack(spacing: 12) {
+                    if let id = receipt.protocolEvidence?.invocation.photoIDs.first,
+                       let photo = DemoPhoto.samples.first(where: { $0.id == id }) {
+                        PhotoTile(photo: photo)
+                            .frame(width: 48, height: 48)
+                            .clipShape(.rect(cornerRadius: 8))
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(photo.name)
+                            Text("Photo \(id + 1)").font(.caption).foregroundStyle(.secondary)
+                        }
+                    }
+                    Spacer()
+                    Text(receipt.date, format: .dateTime.hour().minute().second())
+                        .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                }
+            }
+        }
+        .navigationTitle("Photo Receipts")
+        .navigationBarTitleDisplayMode(.inline)
     }
 }
 

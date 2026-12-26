@@ -171,6 +171,26 @@ struct DemoReceipt: Identifiable, Equatable, Codable {
     let date: Date
     var protocolEvidence: ASPExchange?
     var grantDocument: ASPJSON?
+
+    var activityID: RecentActivity.ID {
+        guard let evidence = protocolEvidence, evidence.succeeded,
+              evidence.invocation.photoIDs.count == 1,
+              evidence.invocation.action == .view || evidence.invocation.action == .organize
+        else { return .event(id) }
+        return .progress(grantHash: evidence.invocation.grantHash, action: evidence.invocation.action)
+    }
+}
+
+/// A presentation summary only. The individual ASP results remain in the log.
+struct RecentActivity: Identifiable {
+    enum ID: Hashable {
+        case event(UUID)
+        case progress(grantHash: String, action: PhotoAction)
+    }
+
+    let id: ID
+    let latest: DemoReceipt
+    var photoIDs: Set<Int> = []
 }
 
 enum RunState: String, Equatable, Codable {
@@ -222,14 +242,23 @@ final class DemoSession {
     var duplicatePhotos: [DemoPhoto] { scopedPhotos.filter(\.isDuplicate) }
     var pendingPhotos: [DemoPhoto] { photos.filter { approvedPhotoIDs.contains($0.id) } }
     var organizedPhotos: [DemoPhoto] { photos.filter { asp.state.organizedIDs.contains($0.id) } }
-    var recentActivity: [DemoReceipt] {
-        var seenProgressActions: Set<String> = []
-        return Array(receipts.filter { receipt in
-            guard let evidence = receipt.protocolEvidence, evidence.succeeded,
-                  evidence.invocation.photoIDs.count == 1,
-                  evidence.invocation.action == .view || evidence.invocation.action == .organize else { return true }
-            return seenProgressActions.insert(evidence.invocation.grantHash + evidence.invocation.action.aspID).inserted
-        }.prefix(5))
+    var recentActivity: [RecentActivity] {
+        // Receipts are newest first. Older results still contribute to the
+        // visible totals even when other events fall outside the five rows.
+        var rows: [RecentActivity] = []
+        for receipt in receipts {
+            let id = receipt.activityID
+            if case .progress = id, let photoID = receipt.protocolEvidence?.invocation.photoIDs.first {
+                if let index = rows.firstIndex(where: { $0.id == id }) {
+                    rows[index].photoIDs.insert(photoID)
+                } else if rows.count < 5 {
+                    rows.append(RecentActivity(id: id, latest: receipt, photoIDs: [photoID]))
+                }
+            } else if rows.count < 5 {
+                rows.append(RecentActivity(id: id, latest: receipt))
+            }
+        }
+        return rows
     }
     var isOrganizing: Bool { workAction == .organize }
     var needsViewAccess: Bool { state == .paused && grant?[rule: .view] != .allow }

@@ -4,6 +4,40 @@ import Testing
 
 @MainActor
 struct DemoSessionTests {
+    @Test func recentProgressCountsPhotosPerGrantAndKeepsIndividualEvidence() throws {
+        let session = DemoSession()
+        session.issue(.todaysOrganization)
+        session.tick()
+        session.tick()
+        let first = try #require(session.recentActivity.first)
+        #expect(first.photoIDs == [0])
+        for _ in 0..<20 { session.tick() }
+        let updated = try #require(session.recentActivity.first)
+        #expect(updated.id == first.id)
+        #expect(updated.photoIDs.count == session.progress)
+        #expect(updated.photoIDs.count == 11)
+        #expect(updated.latest.id != first.latest.id)
+        #expect(session.receipts.filter { $0.activityID == first.id }.count == 11)
+        #expect(session.recentActivity.count == 2)
+        session.togglePause()
+        session.tick()
+        #expect(session.recentActivity.first?.latest.title == "Agent paused")
+        #expect(session.recentActivity[1].photoIDs.count == 11)
+        session.togglePause()
+        session.tick()
+        session.tick()
+        #expect(session.recentActivity.first?.photoIDs.count == 12)
+        #expect(session.checkScopeEnforcement().contains("Blocked"))
+        #expect(session.recentActivity.first?.latest.protocolEvidence?.denial == "resource_out_of_scope")
+        #expect(session.recentActivity.count == 5)
+        session.issue(.todaysOrganization)
+        session.tick()
+        session.tick()
+        #expect(session.recentActivity.first?.photoIDs == [0])
+        #expect(session.recentActivity.first?.id != first.id)
+        #expect(session.recentActivity.first { $0.id == first.id }?.photoIDs.count == 12)
+    }
+
     @Test func excludedPhotoAndUndoneAdditionsStayOutOfRunningTask() throws {
         let session = DemoSession()
         var draft = GrantDraft.todaysOrganization
@@ -69,6 +103,9 @@ struct DemoSessionTests {
             for second in 1...(24 * ticks) {
                 session.tick(at: start.addingTimeInterval(Double(second)))
                 #expect(session.progress == second / ticks)
+                if session.progress > 0 {
+                    #expect(session.recentActivity.first?.photoIDs.count == session.progress)
+                }
                 #expect(session.state == (second == 24 * ticks ? .completed : .running))
             }
             #expect(session.asp.exchanges.count == 24)

@@ -120,7 +120,10 @@ pauses. The clock checks expiry every second. Background time is finite.
 5. Watch the task and photo count above the Photos tabs. Tap the progress ring
    to pause or resume, or tap **Skydive** to open **Agent Access**. Use **Pause**
    or **Resume** beside the progress bar in the top card. If Skydive lacks
-   permission to view photos, use **Review Access** there. From the simulated
+   permission to view photos, use **Review Access** there. **Recent activity**
+   counts distinct photos viewed or organized under each Grant as work proceeds.
+   Tap the count to inspect individual receipts. Pauses, denials and moves
+   to Recently Deleted appear separately. From the simulated
    home screen, touch and hold Skydive in the Dock. Leave the playground
    or lock the phone to see the native Live Activity. Touch and hold the
    Dynamic Island to expand it. Tap **Access** to return to the same Grant.
