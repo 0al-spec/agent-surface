@@ -1,0 +1,202 @@
+import SwiftUI
+
+@main
+struct AgentSurfacePlaygroundApp: App {
+    @State private var session = DemoSession()
+
+    var body: some Scene {
+        WindowGroup {
+            DemoShell(session: session)
+                .preferredColorScheme(session.appearance == "Dark" ? .dark : session.appearance == "Light" ? .light : nil)
+        }
+    }
+}
+
+enum DemoDestination: String, Hashable { case photos, settings }
+
+struct DemoShell: View {
+    @Bindable var session: DemoSession
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var path: [DemoDestination] = []
+    @Namespace private var launchNamespace
+
+    var body: some View {
+        NavigationStack(path: $path) {
+            HomeScreen(session: session, path: $path, namespace: launchNamespace)
+                .navigationDestination(for: DemoDestination.self) { destination in
+                    switch destination {
+                    case .photos:
+                        PhotosScreen(session: session)
+                            .navigationTransition(.zoom(sourceID: "photos", in: launchNamespace))
+                    case .settings:
+                        DemoSettings(session: session)
+                            .navigationTransition(.zoom(sourceID: "settings", in: launchNamespace))
+                    }
+                }
+        }
+        .safeAreaInset(edge: .top, spacing: 0) {
+            if session.isAuthorized {
+                AgentIsland(session: session)
+                    .padding(.horizontal, 16)
+                    .padding(.top, 4)
+                    .padding(.bottom, 8)
+                    .transition(.move(edge: .top).combined(with: .opacity))
+            }
+        }
+        .sheet(item: $session.sheet) { sheet in
+            switch sheet {
+            case .grant: GrantFlow(session: session)
+            case .activity: ActivitySheet(session: session)
+            case .approval: ApprovalSheet(session: session)
+            case .about: NavigationStack { AboutDemo() }
+            }
+        }
+        .alert("Photos", isPresented: Binding(get: { session.notice != nil }, set: { if !$0 { session.notice = nil } })) {
+            Button("OK", role: .cancel) { session.notice = nil }
+        } message: {
+            Text(session.notice ?? "")
+        }
+        .task(id: scenePhase) {
+            guard scenePhase == .active else { return }
+            while !Task.isCancelled {
+                do { try await Task.sleep(for: .seconds(1)) } catch { return }
+                session.tick()
+            }
+        }
+    }
+}
+
+struct AgentMark: View {
+    var size: CGFloat = 42
+    var body: some View {
+        Image(systemName: "asterisk")
+            .font(.system(size: size * 0.57, weight: .medium))
+            .foregroundStyle(.white)
+            .frame(width: size, height: size)
+            .background(.black, in: .rect(cornerRadius: size * 0.25))
+            .accessibilityHidden(true)
+    }
+}
+
+struct PassportHeader: View {
+    var compact = false
+    var body: some View {
+        HStack(spacing: 12) {
+            AgentMark(size: compact ? 36 : 48)
+            VStack(alignment: .leading, spacing: 3) {
+                Text("Skydive").font(compact ? .headline : .title3.bold())
+                Text("OpenAI · Agent Passport").font(.subheadline).foregroundStyle(.secondary)
+            }
+            Spacer(minLength: 4)
+            Image(systemName: "checkmark.seal")
+                .font(.title3)
+                .foregroundStyle(.blue)
+                .accessibilityLabel("Demo agent identity")
+        }
+    }
+}
+
+struct SheetCloseButton: View {
+    @Environment(\.dismiss) private var dismiss
+    var body: some View {
+        Button("Close", systemImage: "xmark", role: .cancel) { dismiss() }
+            .labelStyle(.iconOnly)
+    }
+}
+
+struct PrimaryAction: View {
+    let title: LocalizedStringResource
+    var destructive = false
+    var disabled = false
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Text(title).font(.headline).frame(maxWidth: .infinity).padding(.vertical, 9)
+        }
+        .buttonStyle(.glassProminent)
+        .tint(destructive ? .red : .blue)
+        .controlSize(.large)
+        .disabled(disabled)
+    }
+}
+
+struct PhotosIcon: View {
+    var size: CGFloat = 62
+    private let petals: [Color] = [.red, .orange, .yellow, .green, .mint, .blue, .purple, .pink]
+    var body: some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: size * 0.23).fill(.white)
+            ForEach(Array(petals.enumerated()), id: \.offset) { index, color in
+                Ellipse().fill(color.opacity(0.8))
+                    .frame(width: size * 0.24, height: size * 0.38)
+                    .offset(y: -size * 0.17)
+                    .rotationEffect(.degrees(Double(index) * 45))
+            }
+        }
+        .frame(width: size, height: size)
+        .accessibilityHidden(true)
+    }
+}
+
+struct DemoSettings: View {
+    @Bindable var session: DemoSession
+    @State private var confirmReset = false
+    var body: some View {
+        Form {
+            Section {
+                HStack(spacing: 14) {
+                    Image(systemName: "square.stack.3d.up.fill").font(.largeTitle).foregroundStyle(.blue)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Agent Surface").font(.headline)
+                        Text("An interactive design concept").font(.subheadline).foregroundStyle(.secondary)
+                    }
+                }.padding(.vertical, 8)
+            }
+            Section("Appearance") {
+                Picker("Appearance", selection: $session.appearance) {
+                    Text("System").tag("System")
+                    Text("Light").tag("Light")
+                    Text("Dark").tag("Dark")
+                }.pickerStyle(.segmented)
+            }
+            Section("Agent access") {
+                Button { session.sheet = session.isAuthorized ? .activity : .grant } label: {
+                    Label("Skydive", systemImage: "checkmark.shield")
+                }
+                Button("Reset Demo", role: .destructive) { confirmReset = true }
+            }
+            Section {
+                NavigationLink("About this concept") { AboutDemo() }
+            }
+        }
+        .navigationTitle("Settings")
+        .confirmationDialog("Start again?", isPresented: $confirmReset, titleVisibility: .visible) {
+            Button("Reset Demo", role: .destructive) { session.reset() }
+        } message: { Text("Restore the sample photos and clear all demo access and activity.") }
+    }
+}
+
+struct AboutDemo: View {
+    var body: some View {
+        List {
+            Section {
+                Text("What if agents had native permissions?").font(.title2.bold())
+                Text("Explore a home screen, a sample photo library and a complete Agent Grant journey. Everything happens inside this app.")
+            }
+            Section("A UI playground") {
+                Text("Skydive, Photos, identity verification, receipts and the activity island are simulated. This is not an Apple or OpenAI product, an ASP implementation, or a security boundary.")
+                Text("The app never requests access to your photos, contacts or accounts. All changes affect its bundled sample library and disappear when the app is relaunched or reset.")
+            }
+            Section("Photography") {
+                Text("Six landscape photographs from Unsplash, distributed under the Unsplash License. Full source URLs are included in the project’s ASSETS.md.")
+                Link("Unsplash License", destination: URL(string: "https://unsplash.com/license")!)
+            }
+            Section {
+                Link("Agent Surface Protocol", destination: URL(string: "https://github.com/0al-spec/agent-surface")!)
+            }
+        }
+        .navigationTitle("About")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+}

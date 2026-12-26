@@ -1,0 +1,209 @@
+import SwiftUI
+
+struct PhotosScreen: View {
+    let session: DemoSession
+    @State private var selectedTab = 0
+    @State private var selectedPhoto: DemoPhoto?
+
+    var body: some View {
+        TabView(selection: $selectedTab) {
+            Tab("Library", systemImage: "photo.on.rectangle", value: 0) {
+                PhotoLibrary(session: session, selection: $selectedPhoto)
+            }
+            Tab("Collections", systemImage: "square.stack", value: 1) {
+                PhotoCollections(session: session, selection: $selectedPhoto)
+            }
+        }
+        .tabViewBottomAccessory {
+            AgentAccessory(session: session)
+        }
+        .navigationTitle(selectedTab == 0 ? "Photos" : "Collections")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar(session.isAuthorized && session.islandExpanded ? .hidden : .visible, for: .navigationBar)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Menu {
+                    Button("Agent Access", systemImage: "checkmark.shield") {
+                        session.sheet = session.isAuthorized ? .activity : .grant
+                    }
+                    Button("About this concept", systemImage: "info.circle") { session.sheet = .about }
+                } label: { Image(systemName: "ellipsis") }
+                .accessibilityLabel("Photos options")
+            }
+        }
+        .sheet(item: $selectedPhoto) { photo in
+            PhotoDetail(photo: photo)
+        }
+    }
+}
+
+struct PhotoLibrary: View {
+    let session: DemoSession
+    @Binding var selection: DemoPhoto?
+    @State private var filter = "All"
+
+    var body: some View {
+        let visible = filter == "Favorites" ? session.photos.filter(\.isFavorite) : session.photos
+        ScrollView {
+            VStack(alignment: .leading, spacing: 18) {
+                LibraryHeading(count: session.photos.count, filter: $filter)
+                    .padding(.horizontal, 20)
+                PhotoGrid(photos: visible, selection: $selection)
+                Text("\(visible.count) items · Synced just now")
+                    .font(.footnote).foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity).padding(.bottom, 28)
+            }.padding(.top, 10)
+        }
+        .background(.background)
+    }
+}
+
+struct LibraryHeading: View {
+    let count: Int
+    @Binding var filter: String
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .firstTextBaseline) {
+                Text("Library").font(.largeTitle.bold())
+                Spacer()
+                Text("\(count) items").font(.subheadline).foregroundStyle(.secondary)
+            }
+            HStack {
+                Text("Little moments, kept forever.").font(.subheadline).foregroundStyle(.secondary)
+                Spacer(minLength: 0)
+                Menu {
+                    Picker("Library filter", selection: $filter) {
+                        Text("All").tag("All")
+                        Text("Favorites").tag("Favorites")
+                    }
+                } label: {
+                    Image(systemName: filter == "Favorites" ? "heart.fill" : "line.3.horizontal.decrease")
+                }.buttonStyle(.glass).accessibilityLabel("Filter library")
+            }
+        }
+    }
+}
+
+struct PhotoGrid: View {
+    let photos: [DemoPhoto]
+    @Binding var selection: DemoPhoto?
+    var columns = 3
+    var body: some View {
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 2), count: columns), spacing: 2) {
+            ForEach(photos) { photo in
+                Button { selection = photo } label: {
+                    PhotoTile(photo: photo)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("\(photo.name), photo \(photo.id + 1)")
+            }
+        }
+    }
+}
+
+struct PhotoTile: View {
+    let photo: DemoPhoto
+    var body: some View {
+        Color.clear
+            .aspectRatio(1, contentMode: .fit)
+            .overlay {
+                Image(photo.asset).resizable().scaledToFill()
+            }
+            .clipped()
+            .overlay(alignment: .bottomLeading) {
+                if photo.isFavorite {
+                    Image(systemName: "heart.fill").font(.caption2).foregroundStyle(.white)
+                        .shadow(radius: 2).padding(7)
+                }
+            }
+            .overlay(alignment: .bottomTrailing) {
+                if photo.isVideo {
+                    Text("0:12").font(.caption2.monospacedDigit()).foregroundStyle(.white)
+                        .shadow(radius: 2).padding(7)
+                }
+            }
+    }
+}
+
+struct PhotoCollections: View {
+    let session: DemoSession
+    @Binding var selection: DemoPhoto?
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 24) {
+                Text("Your albums").font(.largeTitle.bold())
+                ForEach([ScopeAlbum.vacation, .weekends]) { album in
+                    NavigationLink {
+                        ScrollView { PhotoGrid(photos: session.photos.filter { $0.album == album }, selection: $selection) }
+                            .navigationTitle(album.rawValue)
+                    } label: {
+                        AlbumCard(title: album.rawValue, asset: album == .vacation ? "Travel5" : "Travel3",
+                                  count: session.photos.filter { $0.album == album }.count)
+                    }.buttonStyle(.plain)
+                }
+            }.padding(20)
+        }
+    }
+}
+
+struct AlbumCard: View {
+    let title: String
+    let asset: String
+    let count: Int
+    var body: some View {
+        Color.clear.frame(height: 190)
+            .overlay { Image(asset).resizable().scaledToFill() }
+            .clipped()
+            .overlay(alignment: .bottomLeading) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(title).font(.title2.bold())
+                    Text("\(count) items").font(.subheadline)
+                }
+                .foregroundStyle(.white).padding(18)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(.black.opacity(0.35))
+            }
+            .clipShape(.rect(cornerRadius: 22))
+    }
+}
+
+struct PhotoDetail: View {
+    let photo: DemoPhoto
+    var body: some View {
+        NavigationStack {
+            ZStack {
+                Color.black.ignoresSafeArea()
+                Image(photo.asset).resizable().scaledToFit()
+            }
+            .navigationTitle(photo.name)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) { SheetCloseButton() }
+                ToolbarItem(placement: .bottomBar) {
+                    Label(photo.album.rawValue, systemImage: "folder")
+                }
+            }
+            .preferredColorScheme(.dark)
+        }
+    }
+}
+
+struct AgentAccessory: View {
+    let session: DemoSession
+    var body: some View {
+        Button { session.sheet = session.isAuthorized ? .activity : .grant } label: {
+            HStack(spacing: 10) {
+                AgentMark(size: 29)
+                Text(session.isAuthorized ? "Skydive · Agent Access" : "Let Skydive help with Photos")
+                    .font(.subheadline.weight(.medium))
+                Spacer(minLength: 0)
+                Image(systemName: session.isAuthorized ? "checkmark.shield.fill" : "arrow.up.right")
+                    .foregroundStyle(session.isAuthorized ? .green : .primary)
+            }
+            .padding(.horizontal, 17).padding(.vertical, 9)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("photos.agentAccess")
+    }
+}
