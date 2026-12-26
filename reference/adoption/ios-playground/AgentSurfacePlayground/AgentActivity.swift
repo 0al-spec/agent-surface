@@ -39,12 +39,13 @@ struct AgentIsland: View {
 
 struct ExpandedIsland: View {
     let session: DemoSession
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     var body: some View {
         VStack(spacing: 15) {
             HStack {
                 VStack(alignment: .leading, spacing: 3) {
                     Text("Skydive").font(.title3.bold())
-                    Text("Working in Photos").font(.caption).foregroundStyle(.white.opacity(0.6))
+                    Text(session.needsViewAccess ? "Allow View Photos to start" : "Working in Photos").font(.caption).foregroundStyle(.white.opacity(0.6))
                 }
                 Spacer()
                 Text(session.timeRemaining).font(.caption).foregroundStyle(.green)
@@ -62,14 +63,17 @@ struct ExpandedIsland: View {
                 }.font(.caption).foregroundStyle(.white.opacity(0.75))
                 ProgressView(value: Double(session.progress), total: Double(max(1, session.workTotal)))
                     .tint(.green)
+                    .animation(reduceMotion ? nil : .linear(duration: 0.7), value: session.progress)
+                    .accessibilityIdentifier("agent.progress")
+                    .accessibilityValue("\(session.progress)")
             }
             HStack(spacing: 10) {
                 Button {
                     if session.state == .completed { session.sheet = .activity }
                     else { session.togglePause() }
                 } label: {
-                    Label(session.state == .completed ? "Activity" : session.state == .paused ? "Resume" : "Pause",
-                          systemImage: session.state == .completed ? "list.bullet" : session.state == .paused ? "play.fill" : "pause.fill")
+                    Label(session.state == .completed ? "Activity" : session.needsViewAccess ? "Review Access" : session.state == .paused ? "Resume" : "Pause",
+                          systemImage: session.state == .completed ? "list.bullet" : session.needsViewAccess ? "lock" : session.state == .paused ? "play.fill" : "pause.fill")
                         .font(.subheadline).frame(maxWidth: .infinity).padding(.vertical, 5)
                 }
                 .buttonStyle(.glass)
@@ -112,11 +116,10 @@ struct ActivitySheet: View {
                 if session.isAuthorized {
                     Section {
                         if session.state != .completed {
-                            Button(session.state == .paused ? "Resume Agent" : "Pause Agent",
+                            Button(session.needsViewAccess ? "Review Access" : session.state == .paused ? "Resume Agent" : "Pause Agent",
                                    systemImage: session.state == .paused ? "play" : "pause") {
                                 session.togglePause()
                             }
-                            .disabled(session.grant?[rule: .view] != .allow)
                         }
                         Button("Review Duplicates", systemImage: "square.on.square") { session.requestDeletion() }
                             .accessibilityIdentifier("activity.reviewDuplicates")

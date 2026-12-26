@@ -122,4 +122,26 @@ struct DemoSessionTests {
         #expect(session.receipts.count == records)
     }
 
+
+    @Test func missingViewPermissionOffersReviewWithoutSilentlyResuming() {
+        for rule in [AccessRule.deny, .ask] {
+            let session = DemoSession()
+            var draft = GrantDraft()
+            draft[rule: .view] = rule
+            session.issue(draft)
+            #expect(session.needsViewAccess)
+            session.togglePause()
+            #expect(session.sheet == .grant)
+            #expect(session.state == .paused)
+            session.tick()
+            #expect(session.progress == 0)
+            #expect(session.grant?[rule: .view] == rule)
+            draft[rule: .view] = .allow
+            session.issue(draft)
+            #expect(!session.needsViewAccess)
+            session.tick()
+            #expect(session.progress == 1)
+        }
+    }
+
 }

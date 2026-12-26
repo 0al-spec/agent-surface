@@ -47,3 +47,14 @@ performed on simulator screenshots; physical-device appearance, iPad layout,
 the complete accessibility matrix and older supported OS versions were not tested. No ASP protocol, external
 authorization, cryptographic receipt or sandbox enforcement was exercised.
 The activity capsule is an in-app simulation, not an ActivityKit extension.
+
+
+## Resume follow-up
+
+`resume.xcresult`: 9 model tests and 3 UI tests passed. The UI journey now
+asserts that the progress value advances after Resume. A separate scenario
+sets View Photos to Deny, verifies “View access required” and Review Access
+instead of an ineffective Resume, then opens the access editor. The model
+covers both Deny and Ask without silently elevating either permission.
+Progress interpolation respects Reduce Motion. The signed build was refreshed
+on the physical Air; screen inspection remains simulator-based.

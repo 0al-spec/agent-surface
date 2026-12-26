@@ -36,7 +36,14 @@ final class GrantJourneyTests: XCTestCase {
         tap(app.buttons["Pause"])
         XCTAssertTrue(app.staticTexts["Agent paused"].firstMatch.exists)
         capture("06-island-paused")
+        let progress = app.progressIndicators["agent.progress"]
+        let pausedValue = progress.value as? String
         tap(app.buttons["Resume"])
+        XCTAssertTrue(app.buttons["Pause"].waitForExistence(timeout: 3))
+        let advancing = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            (progress.value as? String) != pausedValue
+        }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [advancing], timeout: 5), .completed)
         tap(app.buttons["Access"])
         capture("07-active-grant")
         tap(app.buttons["activity.reviewDuplicates"])
@@ -80,6 +87,23 @@ final class GrantJourneyTests: XCTestCase {
         tap(app.buttons["photos.agentAccess"])
         XCTAssertTrue(app.buttons["preset.readOnly"].exists)
         capture("12-dark-grant")
+    }
+
+    func testDeniedViewOffersAccessReview() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launch()
+        tap(app.buttons["home.photos"])
+        tap(app.buttons["photos.agentAccess"])
+        tap(app.buttons["Continue"])
+        tap(app.segmentedControls["permission.view"].buttons["Deny"])
+        tap(app.buttons["Allow Access"])
+        tap(app.buttons["agent.island"])
+        XCTAssertTrue(app.staticTexts["View access required"].firstMatch.exists)
+        XCTAssertFalse(app.buttons["Resume"].exists)
+        capture("15-view-access-required")
+        tap(app.buttons["Review Access"])
+        XCTAssertTrue(app.buttons["Continue"].waitForExistence(timeout: 3))
     }
 
     private func tap(_ element: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {

@@ -187,11 +187,12 @@ final class DemoSession {
     var duplicatePhotos: [DemoPhoto] { scopedPhotos.filter(\.isDuplicate) }
     var pendingPhotos: [DemoPhoto] { photos.filter { approvedPhotoIDs.contains($0.id) } }
     var isOrganizing: Bool { workAction == .organize }
+    var needsViewAccess: Bool { state == .paused && grant?[rule: .view] != .allow }
     var statusTitle: LocalizedStringResource {
         switch state {
         case .inactive: "Ready when you are"
         case .running: isOrganizing ? "Organizing photos" : "Reviewing photos"
-        case .paused: "Agent paused"
+        case .paused: needsViewAccess ? "View access required" : "Agent paused"
         case .completed: "All done"
         case .revoked: "Access revoked"
         case .expired: "Access expired"
@@ -245,7 +246,9 @@ final class DemoSession {
         if state == .running {
             state = .paused
             append("Agent paused", detail: "Paused by you.", symbol: "pause.circle", at: .now)
-        } else if state == .paused, grant?[rule: .view] == .allow, workTotal > 0 {
+        } else if needsViewAccess {
+            sheet = .grant
+        } else if state == .paused, workTotal > 0 {
             state = .running
             append("Agent resumed", detail: "Resumed by you.", symbol: "play.circle", at: .now)
         }
