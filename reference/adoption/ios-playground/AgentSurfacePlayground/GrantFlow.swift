@@ -7,7 +7,7 @@ struct GrantFlow: View {
     @State private var draft: GrantDraft
     @State private var scopeDraft: PhotoScope
     @State private var step = GrantStep.overview
-    @State private var detent = PresentationDetent.height(620)
+    @State private var detent = PresentationDetent.height(600)
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -21,10 +21,10 @@ struct GrantFlow: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            chrome
             PassportHeader(compact: true)
                 .padding(12)
                 .background(.quaternary.opacity(0.4), in: .rect(cornerRadius: 22))
+                .padding(.top, 24)
                 .padding(.horizontal, 22).padding(.bottom, 12)
                 .accessibilityIdentifier("grant.passport")
             VStack(spacing: 6) {
@@ -49,29 +49,13 @@ struct GrantFlow: View {
             footer
         }
         .frame(maxWidth: 560).frame(maxWidth: .infinity)
-        .presentationDetents(dynamicTypeSize.isAccessibilitySize ? [.large] : [.height(620), .height(760)], selection: $detent)
+        .presentationDetents(dynamicTypeSize.isAccessibilitySize ? [.large] : [.height(600), .height(740)], selection: $detent)
         .presentationContentInteraction(.scrolls)
         .presentationBackground(.regularMaterial)
         .presentationCornerRadius(38)
         .presentationDragIndicator(.visible)
         .onAppear { updateDetent() }
         .onChange(of: dynamicTypeSize) { updateDetent() }
-    }
-
-    private var chrome: some View {
-        HStack {
-            Button("Back", systemImage: "chevron.left", action: back)
-                .labelStyle(.iconOnly).buttonStyle(.glass).controlSize(.large)
-                .opacity(step == .overview ? 0 : 1)
-                .disabled(step == .overview)
-                .accessibilityHidden(step == .overview)
-                .accessibilityIdentifier("grant.back")
-            Spacer()
-            Button("Close", systemImage: "xmark", role: .cancel) { dismiss() }
-                .labelStyle(.iconOnly).buttonStyle(.glass).controlSize(.large)
-                .accessibilityIdentifier("grant.close")
-        }
-        .padding(.horizontal, 22).padding(.top, 12).padding(.bottom, 8)
     }
 
     @ViewBuilder private var stepContent: some View {
@@ -89,13 +73,26 @@ struct GrantFlow: View {
     }
 
     private var footer: some View {
-        VStack(spacing: 10) {
+        VStack(spacing: 2) {
             PrimaryAction(title: primaryTitle, disabled: primaryDisabled, action: proceed)
                 .accessibilityIdentifier("grant.primary")
-            Button(step == .overview ? "Don't Allow" : "Cancel", role: .cancel) {
-                if step == .scope { back() } else { dismiss() }
+            HStack {
+                if step != .overview {
+                    Button(action: back) {
+                        Label("Back", systemImage: "chevron.left")
+                            .frame(minHeight: 44).contentShape(Rectangle())
+                    }
+                    .accessibilityIdentifier("grant.back")
+                }
+                Spacer(minLength: 12)
+                Button(role: .cancel, action: { dismiss() }) {
+                    Text("Don't Allow").frame(minHeight: 44).contentShape(Rectangle())
+                }
+                .accessibilityIdentifier("grant.deny")
+                if step == .overview { Spacer(minLength: 12) }
             }
             .font(.subheadline).foregroundStyle(.secondary)
+            .buttonStyle(.plain)
         }
         .contentTransition(.opacity)
         .padding(.horizontal, 22).padding(.top, 12).padding(.bottom, 12)
@@ -161,7 +158,7 @@ struct GrantFlow: View {
     }
 
     private func updateDetent() {
-        detent = dynamicTypeSize.isAccessibilitySize ? .large : .height(step == .overview ? 620 : 760)
+        detent = dynamicTypeSize.isAccessibilitySize ? .large : .height(step == .overview ? 600 : 740)
     }
 }
 

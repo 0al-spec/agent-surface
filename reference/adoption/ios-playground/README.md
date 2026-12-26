@@ -68,7 +68,9 @@ build; the example paths above are placeholders, not permission to bypass them.
    viewing and album organization, denies editing/sharing, and asks before moving photos to Trash.
 4. Open **Photo Scope**. Combine an album, date and media type; optionally add
    Favorites. The matching count and thumbnails update. Apply Scope, then
-   **Allow Access**. Cancel/back leaves uncommitted settings unchanged.
+   **Allow Access**. **Don't Allow** or a downward swipe dismisses the card
+   without applying changes. **Back** in the footer returns to the previous step
+   and discards unapplied scope edits.
 5. Leave the app or lock the phone to see the native Live Activity. Touch and
    hold the Dynamic Island to expand it. Pause/resume there, or tap Access to
    return to the same Grant. The in-app capsule remains a fallback when Live

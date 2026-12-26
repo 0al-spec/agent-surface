@@ -136,3 +136,22 @@ Installation and launch both succeeded on the physical iPhone Air. The native
 system interactions above were visually verified on the simulator, not on the
 physical screen. The build retains the pre-existing iPad interface-orientation
 warning; this change does not alter supported orientations.
+
+## Grant card dismissal controls
+
+Removed the top close/back buttons and their reserved space. The native drag
+indicator remains visible. Every Grant step uses **Don't Allow** to dismiss;
+**Back** lives in the footer and preserves the existing scope-cancellation
+behavior. The card detents are slightly shorter to fit the reduced header.
+
+`grant-controls.xcresult`: all 4 affected UI scenarios passed on Agent Surface
+QA: card continuity and cancellation, dark appearance, the complete grant /
+approval / revoke / recovery journey, and independent Photos launch/close.
+The card scenario also verifies refusal on both overview and permissions,
+downward swipe dismissal without granting access, and Back below the primary
+action. Inspected light and dark screenshots in `grant-controls-screenshots`.
+The state model and native Live Activity implementation are unchanged.
+
+`grant-controls-device.log`: signed device build passed, and installation on
+the physical Air succeeded. iOS rejected launch because the phone was locked;
+this revision was not visually inspected on the physical screen.

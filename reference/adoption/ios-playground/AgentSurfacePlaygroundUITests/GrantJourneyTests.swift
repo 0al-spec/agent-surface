@@ -90,11 +90,18 @@ final class GrantJourneyTests: XCTestCase {
         let primary = app.buttons["grant.primary"]
         let originalBottom = primary.frame.maxY
         let originalWidth = primary.frame.width
+        XCTAssertFalse(app.buttons["grant.close"].exists)
+        XCTAssertFalse(app.buttons["grant.back"].exists)
+        XCTAssertEqual(app.buttons["grant.deny"].label, "Don't Allow")
         capture("16-card-overview")
         tap(primary)
         XCTAssertTrue(app.segmentedControls["permission.organize"].waitForExistence(timeout: 3))
         XCTAssertEqual(primary.frame.maxY, originalBottom, accuracy: 2)
         XCTAssertEqual(primary.frame.width, originalWidth, accuracy: 2)
+        XCTAssertFalse(app.buttons["grant.close"].exists)
+        XCTAssertFalse(app.buttons["Cancel"].exists)
+        XCTAssertEqual(app.buttons["grant.deny"].label, "Don't Allow")
+        XCTAssertGreaterThan(app.buttons["grant.back"].frame.minY, primary.frame.maxY)
         capture("17-card-permissions")
         for _ in 0..<3 where app.buttons["permissions.scope"].frame.maxY >= primary.frame.minY { app.swipeUp() }
         tap(app.buttons["permissions.scope"])
@@ -113,7 +120,21 @@ final class GrantJourneyTests: XCTestCase {
         XCTAssertTrue(app.buttons["preset.organize"].isSelected)
         XCTAssertEqual(primary.frame.maxY, originalBottom, accuracy: 2)
         capture("19-card-returned")
-        tap(app.buttons["grant.close"])
+        tap(app.buttons["grant.deny"])
+        XCTAssertTrue(primary.waitForNonExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["photos.agentAccess"].label.contains("Let Skydive"))
+        tap(app.buttons["photos.agentAccess"])
+        tap(primary)
+        tap(app.buttons["grant.deny"])
+        XCTAssertTrue(primary.waitForNonExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["photos.agentAccess"].label.contains("Let Skydive"))
+        tap(app.buttons["photos.agentAccess"])
+        tap(primary)
+        app.staticTexts["Permissions"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            .press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.95)))
+        XCTAssertTrue(primary.waitForNonExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["photos.agentAccess"].label.contains("Let Skydive"))
+        capture("35-card-dismissed")
         XCTAssertFalse(app.buttons["agent.island"].exists)
     }
 
@@ -170,7 +191,7 @@ final class GrantJourneyTests: XCTestCase {
 
         tap(app.buttons["home.skydive"])
         XCTAssertTrue(app.buttons["grant.primary"].waitForExistence(timeout: 5))
-        tap(app.buttons["grant.close"])
+        tap(app.buttons["grant.deny"])
         XCTAssertTrue(libraryBar.waitForExistence(timeout: 3))
         tap(app.buttons["photos.close"])
         tap(app.buttons["home.photos"])
