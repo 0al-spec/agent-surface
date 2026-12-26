@@ -1,5 +1,29 @@
 # Validation
 
+## Skydive chat and photo organization
+
+On 2026-12-26, Xcode 27.1 ran the tests on the dedicated iPhone Air simulator
+with iOS 27.0. The model checks a fresh proposal for today's photos across
+albums, with no issued authority or receipts until confirmation. It also
+checks the clock at every step. The 24-photo organization takes 48 one-second
+ticks, review takes 24, and each produces exactly 24 ASP exchanges. A new
+Grant resets partial progress toward the next tick. Expiry is checked even
+on a tick with no planned photo action.
+
+`skydive-chat-full.xcresult` passed all 32 model/core tests and 11 UI
+scenarios with zero failures or skips. UI checks cover the chat shortcut,
+new chat and manual input, refusal without a Grant, preselected Organize,
+explicit approval, return to the active task and access from the native Live
+Activity. Launching Photos directly still starts a fresh draft with Read Only.
+Inspected light and dark captures, the request, the paused conversation
+and system activity in `skydive-chat-full-screenshots`.
+
+The signed iOS build in `skydive-chat-air.log` passed deep signature verification
+with Egor Merkushev signing. CoreDevice confirmed installation and launch on
+the physical iPhone Air. The running process matched the newly installed app
+path. The existing iPad orientation warning remains. Visual inspection used
+simulator captures. The physical screen was not independently inspected.
+
 ## Foreground progress and Photos navigation
 
 The Photos tab-bar accessory and simulated home dock display the current

@@ -24,6 +24,52 @@ struct DemoSessionTests {
         #expect(session.grant?[rule: .delete] == .deny)
     }
 
+    @Test func chatProposesTodayWithoutIssuingAccess() {
+        let session = DemoSession()
+        let proposal = GrantDraft.todaysOrganization
+        #expect(proposal.preset == .organize)
+        #expect(proposal.scope == PhotoScope(album: .all, date: .today, media: .photos))
+        #expect(proposal[rule: .view] == .allow)
+        #expect(proposal[rule: .organize] == .allow)
+        #expect(proposal[rule: .delete] == .ask)
+        #expect(session.matching(proposal.scope).count == 24)
+        #expect(!session.isAuthorized)
+        #expect(session.grant == nil)
+        #expect(session.receipts.isEmpty)
+    }
+
+    @Test func organizationTakesTwoTicksPerPhotoAndReviewStillTakesOne() {
+        let start = Date.now
+        for draft in [GrantDraft.todaysOrganization, GrantDraft()] {
+            let session = DemoSession()
+            session.issue(draft, at: start)
+            let ticks = draft.preset == .organize ? 2 : 1
+            for second in 1...(24 * ticks) {
+                session.tick(at: start.addingTimeInterval(Double(second)))
+                #expect(session.progress == second / ticks)
+                #expect(session.state == (second == 24 * ticks ? .completed : .running))
+            }
+            #expect(session.asp.exchanges.count == 24)
+        }
+    }
+
+    @Test func organizationChecksExpiryOnEveryTickAndDoesNotCarryTimeAcrossGrants() {
+        let session = DemoSession()
+        var draft = GrantDraft.todaysOrganization
+        draft.duration = .hour
+        let start = Date.now
+        session.issue(draft, at: start)
+        session.tick(at: start)
+        session.issue(draft, at: start)
+        session.tick(at: start.addingTimeInterval(1))
+        #expect(session.progress == 0)
+        session.tick(at: start.addingTimeInterval(2))
+        #expect(session.progress == 1)
+        session.tick(at: start.addingTimeInterval(3600))
+        #expect(session.state == .expired)
+        #expect(session.progress == 1)
+    }
+
     @Test func pauseAndRevocationStopProgress() {
         let session = DemoSession()
         session.issue(GrantDraft())
@@ -141,6 +187,8 @@ struct DemoSessionTests {
             session.issue(draft)
             #expect(!session.needsViewAccess)
             session.tick()
+            #expect(session.progress == 0)
+            session.tick()
             #expect(session.progress == 1)
         }
     }
@@ -187,6 +235,7 @@ struct DemoSessionTests {
         var grant = GrantDraft()
         grant.select(.organize)
         session.issue(grant)
+        session.tick()
         session.tick()
         session.requestDeletion()
         #expect(session.confirmDeletion())

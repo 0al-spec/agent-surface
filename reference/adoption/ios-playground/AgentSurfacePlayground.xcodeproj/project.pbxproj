@@ -30,6 +30,7 @@
 		C6282CB113377365E92B7B2A /* AgentActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = C460A3D6D2DB242A3724FD88 /* AgentActivityAttributes.swift */; };
 		D244DAC7CB1DF95C700FE989 /* DemoSessionSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14415B85543904EBF6C31CE5 /* DemoSessionSnapshot.swift */; };
 		D7EB530A8E44C9D358B76790 /* AgentSurfaceLiveActivity.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 7A09A49DF24AADEF21FEEF98 /* AgentSurfaceLiveActivity.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		E4342EB5A8E7178FC2E65E2F /* SkydiveChat.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6014F19D7903766A5232C75F /* SkydiveChat.swift */; };
 		E7DB19B9754A0EAC0C0294A7 /* AgentSurfaceLiveActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 809CE38AE63DC6D7E6D3D3DB /* AgentSurfaceLiveActivity.swift */; };
 /* End PBXBuildFile section */
 
@@ -82,6 +83,7 @@
 		3B5BF97D88498AE96072ECC0 /* GrantFlow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GrantFlow.swift; sourceTree = "<group>"; };
 		40C39AECEDE1DFDB10C5E27C /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		57FC9E51E6BE278A4EA5D828 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		6014F19D7903766A5232C75F /* SkydiveChat.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkydiveChat.swift; sourceTree = "<group>"; };
 		62706CC7DADC0C0B07C8D3C3 /* ASPStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ASPStore.swift; sourceTree = "<group>"; };
 		6435FAFFE7ED90F8D2946799 /* DemoRuntime.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DemoRuntime.swift; sourceTree = "<group>"; };
 		77F54B85D8E6E5D9D56B2A03 /* AgentSurfacePlayground.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = AgentSurfacePlayground.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -179,6 +181,7 @@
 				37496AE1418E484F5C38B930 /* HomeScreen.swift */,
 				40C39AECEDE1DFDB10C5E27C /* Info.plist */,
 				FA456E5C3BD19BF889A82946 /* PhotosScreen.swift */,
+				6014F19D7903766A5232C75F /* SkydiveChat.swift */,
 				5BFC6A4FADF2097F57A52B26 /* ASP */,
 			);
 			path = AgentSurfacePlayground;
@@ -348,6 +351,7 @@
 				3F159B51471CCC8382C58746 /* HomeScreen.swift in Sources */,
 				47FC32CFDB06933BE992777F /* PhotosScreen.swift in Sources */,
 				028678300249C5E1DBD7F5EA /* SetAgentPausedIntent.swift in Sources */,
+				E4342EB5A8E7178FC2E65E2F /* SkydiveChat.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

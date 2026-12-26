@@ -70,7 +70,7 @@ final class GrantJourneyTests: XCTestCase {
         XCTAssertTrue(libraryBar.staticTexts["Library"].isHittable)
         let scrolledPhoto = app.buttons["photo.12"].frame
         capture("53-bar-\(appearance.lowercased())-scrolled")
-        XCTAssertTrue(control.waitForNonExistence(timeout: 35))
+        XCTAssertTrue(control.waitForNonExistence(timeout: organize ? 60 : 35))
         XCTAssertTrue(access.label.contains(organize ? "Organized 24 photos" : "Reviewed 24 photos"))
         XCTAssertEqual(app.buttons["photo.12"].frame.minY, scrolledPhoto.minY, accuracy: 1)
         XCTAssertTrue(app.buttons["photos.close"].isHittable)
@@ -87,7 +87,7 @@ final class GrantJourneyTests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["--reset-demo"]
         app.launch()
-        tap(app.buttons["home.skydive"])
+        tap(app.buttons["home.trySkydive"])
         tap(app.buttons["preset.organize"])
         tap(app.buttons["Continue"])
         tap(app.buttons["Allow Access"])
@@ -358,15 +358,92 @@ final class GrantJourneyTests: XCTestCase {
         capture("21-home-after-photos")
 
         tap(app.buttons["home.skydive"])
+        XCTAssertTrue(app.buttons["chat.photos"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["grant.primary"].exists)
+        tap(app.buttons["chat.photos"])
         XCTAssertTrue(app.buttons["grant.primary"].waitForExistence(timeout: 5))
         tap(app.buttons["grant.deny"])
         XCTAssertTrue(libraryBar.waitForExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["photos.agentAccess"].label.contains("Let Skydive"))
         tap(app.buttons["photos.close"])
+        tap(app.buttons["chat.close"])
         tap(app.buttons["home.photos"])
         XCTAssertTrue(libraryBar.waitForExistence(timeout: 3))
         XCTAssertEqual(libraryBar.staticTexts["Library"].firstMatch.frame.height, initialTitle.height, accuracy: 1)
         tap(app.buttons["photos.close"])
         XCTAssertTrue(app.buttons["home.photos"].waitForExistence(timeout: 3))
+    }
+
+    func testSkydiveNewChatAndManualPrompt() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["--reset-demo"]
+        app.launch()
+        tap(app.buttons["home.settings"])
+        tap(app.segmentedControls.buttons["Dark"])
+        tap(app.navigationBars.buttons.element(boundBy: 0))
+        tap(app.buttons["home.skydive"])
+        XCTAssertTrue(app.buttons["chat.photos"].waitForExistence(timeout: 5))
+        capture("63-chat-dark")
+        tap(app.buttons["chat.new"])
+        XCTAssertTrue(app.buttons["chat.suggestion"].waitForExistence(timeout: 3))
+        XCTAssertFalse(app.buttons["chat.photos"].exists)
+        capture("64-chat-welcome")
+        let field = app.descendants(matching: .any)["chat.input"].firstMatch
+        tap(field)
+        field.typeText("Organize my photos")
+        tap(app.buttons["chat.send"])
+        XCTAssertTrue(app.buttons["chat.photos"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["chat.question"].label.contains("Organize my photos"))
+        XCTAssertFalse(app.buttons["grant.primary"].exists)
+        capture("65-chat-typed")
+        tap(app.buttons["chat.new"])
+        tap(app.buttons["chat.suggestion"])
+        XCTAssertTrue(app.buttons["chat.photos"].waitForExistence(timeout: 5))
+        tap(app.buttons["chat.close"])
+        tap(app.buttons["home.photos"])
+        tap(app.buttons["photos.agentAccess"])
+        XCTAssertTrue(app.buttons["preset.readOnly"].isSelected)
+    }
+
+    func testSkydiveChatRequestsOrganizationInPhotos() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["--reset-demo"]
+        app.launch()
+        tap(app.buttons["home.skydive"])
+        let request = app.buttons["chat.photos"]
+        XCTAssertTrue(app.staticTexts["chat.question"].waitForExistence(timeout: 3))
+        XCTAssertTrue(request.waitForExistence(timeout: 4))
+        XCTAssertFalse(app.buttons["grant.primary"].exists)
+        XCTAssertFalse(app.buttons["photos.close"].isHittable)
+        capture("60-skydive-chat")
+        tap(request)
+        let organize = app.buttons["preset.organize"]
+        XCTAssertTrue(organize.waitForExistence(timeout: 4))
+        XCTAssertTrue(organize.isSelected)
+        capture("61-chat-photos-request")
+        tap(app.buttons["grant.deny"])
+        XCTAssertTrue(app.buttons["photos.agentAccess"].label.contains("Let Skydive"))
+        tap(app.buttons["photos.close"])
+        tap(request)
+        tap(app.buttons["Continue"])
+        XCTAssertTrue(app.segmentedControls["permission.organize"].buttons["Allow"].isSelected)
+        tap(app.buttons["Allow Access"])
+        XCTAssertTrue(app.buttons["photos.pauseResume"].waitForExistence(timeout: 5))
+        tap(app.buttons["photos.pauseResume"])
+        tap(app.buttons["photos.close"])
+        XCTAssertTrue(request.waitForExistence(timeout: 3))
+        capture("62-chat-paused")
+        tap(request)
+        XCTAssertTrue(app.navigationBars["Agent Access"].waitForExistence(timeout: 4))
+        XCTAssertTrue(app.staticTexts["All Photos · Today"].exists)
+        XCTAssertTrue(app.buttons["Resume Agent"].exists)
+        XCTAssertFalse(app.buttons["grant.primary"].exists)
+        tap(app.buttons["Close"])
+        tap(app.buttons["photos.close"])
+        tap(app.buttons["chat.close"])
+        XCTAssertTrue(app.buttons["home.pauseResume"].waitForExistence(timeout: 3))
     }
 
     func testNativeLiveActivityPauseResumeAndDeepLink() {
@@ -375,7 +452,7 @@ final class GrantJourneyTests: XCTestCase {
         app.launchArguments = ["--reset-demo"]
         app.launch()
         tap(app.buttons["home.skydive"])
-        tap(app.buttons["preset.organize"])
+        tap(app.buttons["chat.photos"])
         tap(app.buttons["Continue"])
         tap(app.buttons["Allow Access"])
         tap(app.buttons["photos.agentAccess"])

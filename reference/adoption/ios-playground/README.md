@@ -1,9 +1,10 @@
 # Agent Surface Playground
 
 A native SwiftUI iPhone demo of what application-specific agent delegation
-could feel like. A simulated home screen opens Photos, where a user chooses
-Skydive's permissions, scope and duration, watches its activity, approves a
-specific move to Recently Deleted, revokes access and restores photos.
+could feel like. A simulated home screen opens Skydive chat or Photos. In
+Photos a user chooses Skydive's permissions, scope and duration, watches
+its activity, approves a specific move to Recently Deleted, revokes access
+and restores photos.
 
 The bundled Photos library and scripted Skydive agent now use an **executing
 local ASP slice**: consent-bound issuance, a runtime-held credential,
@@ -23,10 +24,10 @@ An old UI-only Grant requires fresh consent after updating.
 
 Open `AgentSurfacePlayground.xcodeproj`, select the `AgentSurfacePlayground`
 scheme and an iPhone simulator, then Run. Requires Xcode with the iOS 26 SDK or
-newer. Photos and Settings open in full-screen presentations with their own navigation
-stacks, native Large Titles and close buttons in the trailing toolbar. Closing returns
-to the home screen without scaling the wallpaper. Agent access and progress
-are shared across both presentations.
+newer. Skydive, Photos and Settings open in full-screen presentations with
+their own navigation stacks and close buttons in the trailing toolbar.
+Closing Photos returns to the screen that opened it. Agent access and task
+progress are shared across presentations.
 
 The Grant uses one persistent material card: its identity header
 and footer stay in a shared shell while the central content crossfades between
@@ -72,7 +73,27 @@ assertions, logs, screenshots and result bundles remain enabled. On the project
 owner's Mac, follow the global TB5 build/cache instructions before running a
 build; the example paths above are placeholders, not permission to bypass them.
 
-## Try the complete journey
+## Start from Skydive
+
+1. Tap the **Skydive** icon on the simulated home screen. The chat starts
+   with a Russian request to organize today's photos. To replay it, tap the
+   new-chat button, then choose the suggestion or type a photo request.
+   Replies are scripted locally. The transcript lasts until you close the
+   chat or start a new one.
+2. Tap **Настроить доступ в Photos** in the reply. Photos proposes **Organize**
+   for photos taken today across all albums. Review or change the proposal,
+   then use **Allow Access** to issue the Grant. Declining leaves Photos open
+   without issuing a Grant. The chat itself cannot issue one.
+3. Close Photos to see the same task in the conversation. With an existing
+   Grant, **Открыть в Photos** opens Agent Access, including when the current
+   permissions are insufficient. Changes require a new confirmation in Photos.
+
+The sample agent adds photos to **Skydive Picks**. It processes one authorized
+photo every two seconds when organizing, or one per second when reviewing.
+The default 24 photos take about 48 or 24 seconds respectively, excluding
+pauses. The clock checks expiry every second. Background time is finite.
+
+## Start from Photos
 
 1. Tap **Photos** on the simulated home screen. Filter **Library**, explore
    **Memories**, **Pinned** and **Albums** in **Collections**, or tap the

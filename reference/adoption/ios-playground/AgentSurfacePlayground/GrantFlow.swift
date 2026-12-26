@@ -12,9 +12,9 @@ struct GrantFlow: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    init(session: DemoSession) {
+    init(session: DemoSession, proposal: GrantDraft? = nil) {
         self.session = session
-        let initial = session.grant ?? GrantDraft()
+        let initial = proposal ?? session.grant ?? GrantDraft()
         _draft = State(initialValue: initial)
         _scopeDraft = State(initialValue: initial.scope)
     }

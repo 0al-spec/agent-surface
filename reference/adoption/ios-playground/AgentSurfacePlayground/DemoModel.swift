@@ -104,6 +104,13 @@ struct GrantDraft: Equatable, Codable {
     var scope = PhotoScope()
     var rules: [PhotoAction: AccessRule] = [.view: .allow]
 
+    static var todaysOrganization: Self {
+        var draft = Self()
+        draft.select(.organize)
+        draft.scope = PhotoScope(album: .all, date: .today, media: .photos)
+        return draft
+    }
+
     subscript(rule action: PhotoAction) -> AccessRule {
         get { rules[action, default: .deny] }
         set { rules[action] = newValue; preset = .custom }
@@ -158,7 +165,7 @@ enum RunState: String, Equatable, Codable {
 }
 
 enum DemoSheet: String, Identifiable {
-    case grant, activity, approval, about, history, trash
+    case grant, organizeGrant, activity, approval, about, history, trash
     var id: Self { self }
 }
 
@@ -189,6 +196,7 @@ final class DemoSession {
     var liveActivityMessage = "Not started"
     @ObservationIgnored var didChange: (() -> Void)?
     @ObservationIgnored private var pendingApprovalID: String?
+    @ObservationIgnored private var workSeconds = 0
 
     init(asp: ASPSystem = ASPSystem()) {
         self.asp = asp
@@ -248,6 +256,10 @@ final class DemoSession {
         defer { didChange?() }
         refreshAuthorization(at: date)
         guard state == .running, let active = asp.active else { return }
+        // The clock still checks expiry every second, even between organization actions.
+        workSeconds += 1
+        guard workSeconds >= (isOrganizing ? 2 : 1) else { return }
+        workSeconds = 0
         guard let photo = scopedPhotos.first(where: { !active.completedIDs.contains($0.id) }) else {
             state = .completed
             return
@@ -399,6 +411,10 @@ final class DemoSession {
     }
 
     func synchronizeAuthority() {
+        let previousGrant = grantID
+        defer {
+            if state != .running || previousGrant != grantID { workSeconds = 0 }
+        }
         photos = asp.state.photos
         recentlyDeleted = asp.state.trash
         grant = asp.active?.draft

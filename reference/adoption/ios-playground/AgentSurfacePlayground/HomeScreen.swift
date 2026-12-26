@@ -3,7 +3,8 @@ import SwiftUI
 struct HomeScreen: View {
     let session: DemoSession
     let openPhotos: () -> Void
-    let openAgent: () -> Void
+    let openChat: () -> Void
+    let openAccess: () -> Void
     let openSettings: () -> Void
 
     var body: some View {
@@ -16,7 +17,7 @@ struct HomeScreen: View {
                     HomeAppLabel(title: "Photos") { PhotosIcon() }
                 }
                 .accessibilityIdentifier("home.photos")
-                Button(action: openAgent) {
+                Button(action: openChat) {
                     HomeAppLabel(title: "Skydive") { AgentMark(size: 62) }
                 }
                 .accessibilityIdentifier("home.skydive")
@@ -36,7 +37,7 @@ struct HomeScreen: View {
             Spacer(minLength: 18)
             Text("Agent Surface · Interactive concept")
                 .font(.caption).foregroundStyle(.white.opacity(0.75))
-            HomeDock(session: session, action: openAgent)
+            HomeDock(session: session, action: openAccess)
         }
         .padding(.horizontal, 26)
         .padding(.bottom, 18)
@@ -133,6 +134,7 @@ struct HomeDock: View {
                     .padding(17)
                 }
                 .buttonStyle(.plain)
+                .accessibilityIdentifier("home.trySkydive")
             }
         }
         .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 28))

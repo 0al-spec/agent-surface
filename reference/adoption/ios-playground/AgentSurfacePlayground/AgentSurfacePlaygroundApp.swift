@@ -12,43 +12,49 @@ struct AgentSurfacePlaygroundApp: App {
     }
 }
 
-enum PhotosLaunch: String, Identifiable {
-    case library, agent
+private enum DemoApp: String, Identifiable {
+    case photos, skydive, settings, access
     var id: String { rawValue }
 }
 
 struct DemoShell: View {
     @Bindable var session: DemoSession
     @Environment(\.scenePhase) private var scenePhase
-    @State private var photosLaunch: PhotosLaunch?
-    @State private var settingsPresented = false
+    @State private var app: DemoApp?
+    @State private var chatRequest: DemoSheet?
 
     var body: some View {
         HomeScreen(session: session,
-                   openPhotos: { photosLaunch = .library },
-                   openAgent: { photosLaunch = .agent },
-                   openSettings: { settingsPresented = true })
+                   openPhotos: { app = .photos },
+                   openChat: { app = .skydive },
+                   openAccess: { app = .access },
+                   openSettings: { app = .settings })
         .accessibilityElement(children: .contain)
-        .accessibilityHidden(photosLaunch != nil || settingsPresented)
-        .modifier(DemoPresentation(session: session, isActive: photosLaunch == nil && !settingsPresented))
+        .accessibilityHidden(app != nil)
+        .modifier(DemoPresentation(session: session, isActive: app == nil))
         .background { HomeWallpaper() }
-        .fullScreenCover(item: $photosLaunch) { launch in
-            PhotosScreen(session: session)
-                .modifier(DemoPresentation(session: session))
-                .task {
-                    if launch == .agent {
-                        session.sheet = session.isAuthorized ? .activity : .grant
-                    }
+        .fullScreenCover(item: $app) { destination in
+            switch destination {
+            case .photos:
+                photos()
+            case .access:
+                photos(presenting: session.isAuthorized ? .activity : .grant)
+            case .skydive:
+                SkydiveChat(session: session) {
+                    chatRequest = session.isAuthorized ? .activity : .organizeGrant
                 }
-        }
-        .fullScreenCover(isPresented: $settingsPresented) {
-            NavigationStack {
-                DemoSettings(session: session)
-                    .toolbar {
-                        ToolbarItem(placement: .topBarTrailing) { SheetCloseButton() }
-                    }
+                .fullScreenCover(item: $chatRequest) { request in
+                    photos(presenting: request)
+                }
+            case .settings:
+                NavigationStack {
+                    DemoSettings(session: session)
+                        .toolbar {
+                            ToolbarItem(placement: .topBarTrailing) { SheetCloseButton() }
+                        }
+                }
+                .modifier(DemoPresentation(session: session))
             }
-            .modifier(DemoPresentation(session: session))
         }
         .onChange(of: scenePhase, initial: true) { _, phase in
             if phase == .active { DemoRuntime.shared.becameActive() }
@@ -58,12 +64,22 @@ struct DemoShell: View {
         .onOpenURL { url in
             guard url.scheme == "agentsurface", url.host == "activity",
                   UUID(uuidString: url.lastPathComponent) == session.grantID else { return }
-            if photosLaunch == nil && !settingsPresented {
-                photosLaunch = .agent
+            if app == nil {
+                app = .access
+            } else if app == .skydive && chatRequest == nil {
+                chatRequest = .activity
             } else {
                 session.sheet = session.grant == nil ? .grant : .activity
             }
         }
+    }
+
+    private func photos(presenting request: DemoSheet? = nil) -> some View {
+        PhotosScreen(session: session)
+            .modifier(DemoPresentation(session: session))
+            .task {
+                if let request { session.sheet = request }
+            }
     }
 }
 
@@ -83,6 +99,7 @@ struct DemoPresentation: ViewModifier {
         .sheet(item: presentedSheet) { sheet in
             switch sheet {
             case .grant: GrantFlow(session: session)
+            case .organizeGrant: GrantFlow(session: session, proposal: .todaysOrganization)
             case .activity: ActivitySheet(session: session)
             case .approval: ApprovalSheet(session: session)
             case .about: NavigationStack { AboutDemo() }
