@@ -36,7 +36,10 @@ struct GrantFlow: View {
                     case .permissions:
                         PermissionEditor(draft: $draft) { go(to: .presets) }
                     case .presets:
-                        PresetList(draft: $draft)
+                        PresetList(selection: draft.preset) { preset in
+                            draft.select(preset)
+                            proceed()
+                        }
                     case .scope:
                         ScopeEditor(scope: $scopeDraft, photos: session.photos)
                     }
@@ -60,18 +63,25 @@ struct GrantFlow: View {
     }
 
     private var footer: some View {
-        VStack(spacing: 2) {
+        let backStep: GrantStep? = switch step {
+        case .presets: .permissions
+        case .scope: .overview
+        case .permissions, .overview: nil
+        }
+        return VStack(spacing: 2) {
             if step == .overview {
                 Label("On this device · No uploads in this demo", systemImage: "iphone")
                     .font(.footnote).foregroundStyle(.secondary)
                     .padding(.bottom, 12)
                     .accessibilityIdentifier("grant.processing")
             }
-            PrimaryAction(title: primaryTitle, disabled: primaryDisabled, action: proceed)
-                .accessibilityIdentifier("grant.primary")
+            if let primaryTitle {
+                PrimaryAction(title: primaryTitle, disabled: primaryDisabled, action: proceed)
+                    .accessibilityIdentifier("grant.primary")
+            }
             HStack {
-                if step == .scope {
-                    Button { go(to: .overview) } label: {
+                if let backStep {
+                    Button { go(to: backStep) } label: {
                         Label("Back", systemImage: "chevron.left")
                             .frame(minHeight: 44).contentShape(Rectangle())
                     }
@@ -82,7 +92,7 @@ struct GrantFlow: View {
                     Text("Don't Allow").frame(minHeight: 44).contentShape(Rectangle())
                 }
                 .accessibilityIdentifier("grant.deny")
-                if step != .scope { Spacer(minLength: 12) }
+                if backStep == nil { Spacer(minLength: 12) }
             }
             .font(.subheadline).foregroundStyle(.secondary)
             .buttonStyle(.plain)
@@ -91,7 +101,7 @@ struct GrantFlow: View {
         .padding(.horizontal, 22).padding(.top, 8).padding(.bottom, 6)
     }
 
-    private var primaryTitle: LocalizedStringResource {
+    private var primaryTitle: LocalizedStringResource? {
         switch step {
         case .overview:
             let photos = session.matching(draft.scope)
@@ -99,7 +109,8 @@ struct GrantFlow: View {
                 return photos.count == 1 ? "Allow 1 Item" : "Allow \(photos.count) Items"
             }
             return photos.count == 1 ? "Allow 1 Photo" : "Allow \(photos.count) Photos"
-        case .permissions, .presets: return "Done"
+        case .permissions: return "Done"
+        case .presets: return nil
         case .scope: return "Apply Scope"
         }
     }
@@ -134,7 +145,8 @@ struct GrantFlow: View {
         if dynamicTypeSize > .large { detent = .large; return }
         switch step {
         case .overview: detent = .height(draft.preset == .custom ? 580 : 520)
-        case .permissions, .presets: detent = .height(580)
+        case .permissions: detent = .height(580)
+        case .presets: detent = .height(520)
         case .scope: detent = .height(740)
         }
     }
@@ -290,14 +302,15 @@ private struct DisclosureArrow: View {
 }
 
 private struct PresetList: View {
-    @Binding var draft: GrantDraft
+    let selection: GrantPreset
+    let select: (GrantPreset) -> Void
 
     var body: some View {
         GrantGroup {
             ForEach(GrantPreset.allCases) { preset in
                 let elevated = preset == .fullAccess
                 Button {
-                    draft.select(preset)
+                    select(preset)
                 } label: {
                     HStack(spacing: 12) {
                         Image(systemName: preset.symbol).font(.title3).frame(width: 26)
@@ -309,14 +322,14 @@ private struct PresetList: View {
                         }
                         Spacer(minLength: 0)
                         Image(systemName: "checkmark").font(.body.bold())
-                            .opacity(draft.preset == preset ? 1 : 0)
+                            .opacity(selection == preset ? 1 : 0)
                     }
                     .padding(.vertical, 12)
                     .foregroundStyle(elevated ? Color.orange : .primary)
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityAddTraits(draft.preset == preset ? .isSelected : [])
+                .accessibilityAddTraits(selection == preset ? .isSelected : [])
                 .accessibilityIdentifier("preset.\(preset.rawValue)")
                 if preset != .custom { Divider().padding(.leading, 38) }
             }

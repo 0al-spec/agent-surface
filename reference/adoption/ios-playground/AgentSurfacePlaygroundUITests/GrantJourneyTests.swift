@@ -350,6 +350,23 @@ final class GrantJourneyTests: XCTestCase {
         tap(app.buttons["photos.agentAccess"])
         XCTAssertTrue(app.buttons["grant.permissions"].label.contains("Read Only"))
         capture("12-dark-grant")
+        tap(app.buttons["grant.permissions"])
+        let presets = app.buttons["permissions.presets"]
+        for (id, title) in [("readOnly", "Read Only"), ("fullAccess", "Full Access"),
+                            ("custom", "Custom"), ("organize", "Organize")] {
+            tap(presets)
+            XCTAssertFalse(app.buttons["grant.primary"].exists)
+            tap(app.buttons["preset.\(id)"])
+            XCTAssertTrue(presets.waitForExistence(timeout: 3))
+            XCTAssertTrue(presets.label.contains(title))
+        }
+        tap(presets)
+        XCTAssertTrue(app.buttons["preset.organize"].isSelected)
+        capture("88-dark-presets")
+        tap(app.buttons["grant.back"])
+        XCTAssertTrue(presets.label.contains("Organize"))
+        tap(app.buttons["grant.deny"])
+        XCTAssertTrue(app.buttons["photos.agentAccess"].label.contains("Let Skydive"))
     }
 
     func testDeniedViewOffersAccessReview() {
@@ -651,10 +668,9 @@ final class GrantJourneyTests: XCTestCase {
     private func chooseOrganize(in app: XCUIApplication) {
         tap(app.buttons["grant.permissions"])
         tap(app.buttons["permissions.presets"])
-        tap(app.buttons["preset.organize"])
-        XCTAssertTrue(app.buttons["preset.organize"].isSelected)
         capture("86-presets")
-        tap(app.buttons["grant.primary"])
+        tap(app.buttons["preset.organize"])
+        XCTAssertTrue(app.buttons["permissions.presets"].waitForExistence(timeout: 3))
         XCTAssertTrue(app.segmentedControls["permission.organize"].buttons["Allow"].isSelected)
         tap(app.buttons["grant.primary"])
     }

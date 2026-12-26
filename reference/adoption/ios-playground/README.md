@@ -108,8 +108,9 @@ pauses. The clock checks expiry every second. Background time is finite.
    in the top toolbar to return home.
 2. Tap **Let Skydive help with Photos** above the tab bar.
 3. Photos starts with **Read Only** for a new request. Open **Permissions →
-   Preset** to switch to **Organize**, then tap **Done**. Review or edit the
-   rules, then tap **Done** to return. Organize allows viewing and adding
+   Preset** and tap **Organize** to return directly to Permissions.
+   Review or edit the rules, then tap **Done** to return to the proposal.
+   Organize allows viewing and adding
    photos to Skydive Picks, denies edits and sharing, and asks before Trash.
 4. Tap the thumbnails to open **Photo Scope**. Filter by album, date, media
    type or favorites, then uncheck individual items. Select All and Deselect All
