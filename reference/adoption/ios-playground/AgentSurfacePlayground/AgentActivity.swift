@@ -113,6 +113,11 @@ struct ActivitySheet: View {
                     NavigationLink { ProtocolDetails(session: session) } label: {
                         Label("Protocol Details", systemImage: "doc.text.magnifyingglass")
                     }.accessibilityIdentifier("activity.protocol")
+                    Button(session.isAuthorized ? "Edit Access" : "Grant Access Again",
+                           systemImage: "slider.horizontal.3") {
+                        session.sheet = .grant
+                    }
+                    .accessibilityIdentifier("activity.editAccess")
                 }
                 if session.isAuthorized {
                     Section {
@@ -152,9 +157,8 @@ struct ActivitySheet: View {
                         }
                     }
                 }
-                Section {
-                    Button(session.isAuthorized ? "Edit Access" : "Grant Access Again") { session.sheet = .grant }
-                    if session.isAuthorized {
+                if session.isAuthorized {
+                    Section {
                         Button("Revoke Access", role: .destructive) { confirmRevoke = true }
                             .accessibilityIdentifier("activity.revoke")
                     }

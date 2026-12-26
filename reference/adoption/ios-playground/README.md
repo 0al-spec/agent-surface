@@ -132,8 +132,9 @@ pauses. The clock checks expiry every second. Background time is finite.
 6. In **Agent Access**, choose **Review Duplicates**. Review the exact selected
    photos, then approve or decline. Approval moves only those demo items to Recently Deleted;
    the activity history records the result. Read Only denies this action.
-7. Use **Edit Access** or **Revoke Access**. Revocation stops further work and
-   invalidates pending approval. Completed effects remain in the sample library.
+7. Tap **Edit Access** below **Protocol Details** in the **Access** section to
+   change the current Grant. **Revoke Access** at the bottom stops further work
+   and invalidates pending approval. Completed effects remain in the sample library.
 8. Open **Activity Log** in Photos options. Under **Changes you can undo**,
    review a group of additions to **Skydive Picks** or a move to **Recently
    Deleted**. Use **Undo Addition** or **Restore Photos**, even after revocation.

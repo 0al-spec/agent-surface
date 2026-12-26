@@ -144,6 +144,31 @@ final class GrantJourneyTests: XCTestCase {
         XCTAssertFalse(app.buttons["activity.pauseResume"].exists)
     }
 
+    func testEditAccessFollowsProtocolDetailsAndOpensCurrentGrant() {
+        continueAfterFailure = false
+        let app = launchWithoutGrant()
+        tap(app.buttons["home.settings"])
+        tap(app.segmentedControls.buttons["Dark"])
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        tap(app.buttons["home.skydive"])
+        tap(app.buttons["chat.photos"])
+        tap(app.buttons["grant.primary"])
+        tap(app.buttons["photos.agentAccess"])
+        tap(app.buttons["activity.pauseResume"])
+        let edit = app.buttons["activity.editAccess"]
+        let review = app.buttons["activity.reviewDuplicates"]
+        for _ in 0..<3 where !review.isHittable { app.swipeUp() }
+        XCTAssertTrue(edit.isHittable)
+        XCTAssertEqual(edit.label, "Edit Access")
+        XCTAssertLessThanOrEqual(app.buttons["activity.protocol"].frame.maxY, edit.frame.minY)
+        XCTAssertLessThanOrEqual(edit.frame.maxY, review.frame.minY)
+        capture("96-edit-access")
+        tap(edit)
+        XCTAssertTrue(app.buttons["grant.permissions"].waitForExistence(timeout: 4))
+        XCTAssertTrue(app.buttons["grant.permissions"].label.contains("Organize"))
+        XCTAssertEqual(app.buttons["grant.primary"].label, "Allow 24 Photos")
+    }
+
     func testRecentActivityUpdatesWhileAccessIsOpen() {
         continueAfterFailure = false
         let app = launchWithoutGrant()
