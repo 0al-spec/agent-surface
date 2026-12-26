@@ -100,3 +100,39 @@ The model code remains unchanged; its 9-test result is recorded above.
 Merkushev team. Installation on the physical Air succeeded. The launch request
 was rejected because the device was locked; this revision has not been visually
 verified on the physical screen.
+
+## Native Live Activities
+
+Added an embedded ActivityKit/WidgetKit extension with compact, minimal,
+expanded and Lock Screen presentations. LiveActivityIntent pause/resume uses
+the app process and the saved demo session. Commands are idempotent and bound
+to one grant. Background execution is finite; expiration pauses work. No APNs,
+App Group, real photo access or normative ASP behavior was added.
+
+- `live-final.xcresult`: all 13 model tests and 6 UI scenarios passed on the
+  dedicated Agent Surface QA iPhone Air simulator (iOS 27.0).
+- The native UI scenario opens the system Lock Screen presentation, expands
+  Dynamic Island from SpringBoard, resumes and pauses without foregrounding
+  the app, follows Access to the existing Grant and revokes it.
+- `live-polished.xcresult`: the native scenario passed again after compacting
+  the layout and removing redundant “Agent paused” text. Pause remains
+  identifiable by its icon, Resume action and accessibility label.
+- Inspected the actual system-rendered screenshots, including
+  `31-native-expanded-paused.png` and `34-native-lock-screen.png` in
+  `live-polished-screenshots`. Controls fit without clipping.
+- Read the official Impeccable `distill`, `craft-floor` and `polish` playbooks
+  directly from `pbakaus/impeccable`; the local Impeccable launcher is not
+  installed. Refinement retained the native system presentation.
+- The generated Xcode project and `project.yml` include the same extension,
+  shared attributes/intent sources and embedding dependency. Verified
+  `NSSupportsLiveActivities = true` in the built host and the WidgetKit
+  extension point in the embedded `.appex`.
+- `git diff --check` passed. Simulator visual evidence does not establish
+  appearance on the physical phone, iPad, older OS versions or CarPlay.
+
+`live-device.log`: the final signed device build passed with the Egor Merkushev
+team. Deep code-signature verification passed for the app and embedded extension.
+Installation and launch both succeeded on the physical iPhone Air. The native
+system interactions above were visually verified on the simulator, not on the
+physical screen. The build retains the pre-existing iPad interface-orientation
+warning; this change does not alter supported orientations.

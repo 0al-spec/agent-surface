@@ -2,7 +2,7 @@ import SwiftUI
 
 @main
 struct AgentSurfacePlaygroundApp: App {
-    @State private var session = DemoSession()
+    @State private var session = DemoRuntime.shared.session
 
     var body: some Scene {
         WindowGroup {
@@ -49,11 +49,18 @@ struct DemoShell: View {
             }
             .modifier(DemoPresentation(session: session))
         }
-        .task(id: scenePhase) {
-            guard scenePhase == .active else { return }
-            while !Task.isCancelled {
-                do { try await Task.sleep(for: .seconds(1)) } catch { return }
-                session.tick()
+        .onChange(of: scenePhase, initial: true) { _, phase in
+            if phase == .active { DemoRuntime.shared.becameActive() }
+            if phase == .background { DemoRuntime.shared.enteredBackground() }
+        }
+        .onChange(of: session.appearance) { DemoRuntime.shared.saveAppearance() }
+        .onOpenURL { url in
+            guard url.scheme == "agentsurface", url.host == "activity",
+                  UUID(uuidString: url.lastPathComponent) == session.grantID else { return }
+            if photosLaunch == nil && !settingsPresented {
+                photosLaunch = .agent
+            } else {
+                session.sheet = session.grant == nil ? .grant : .activity
             }
         }
     }
@@ -72,7 +79,7 @@ struct DemoPresentation: ViewModifier {
 
     func body(content: Content) -> some View {
         VStack(spacing: 0) {
-            if isActive && session.isAuthorized {
+            if isActive && session.isAuthorized && !session.usesNativeActivity {
                 AgentIsland(session: session)
                     .padding(.horizontal, 16)
                     .padding(.top, 4)
@@ -220,8 +227,8 @@ struct AboutDemo: View {
                 Text("Explore a home screen, a sample photo library and a complete Agent Grant journey. Everything happens inside this app.")
             }
             Section("A UI playground") {
-                Text("Skydive, Photos, identity verification, receipts and the activity island are simulated. This is not an Apple or OpenAI product, an ASP implementation, or a security boundary.")
-                Text("The app never requests access to your photos, contacts or accounts. All changes affect its bundled sample library and disappear when the app is relaunched or reset.")
+                Text("Skydive, Photos, identity verification and receipts are simulated. Live Activities use the native iOS system surfaces. This is not an Apple or OpenAI product, an ASP implementation, or a security boundary.")
+                Text("The app never requests access to your photos, contacts or accounts. Changes affect only its bundled sample library. The demo keeps its state between launches; Reset Demo restores the samples and clears access and activity.")
             }
             Section("Photography") {
                 Text("Six landscape photographs from Unsplash, distributed under the Unsplash License. Full source URLs are included in the project’s ASSETS.md.")

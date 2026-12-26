@@ -1,7 +1,7 @@
 import Foundation
 import Observation
 
-enum AccessRule: String, CaseIterable, Identifiable {
+enum AccessRule: String, CaseIterable, Identifiable, Codable {
     case deny, ask, allow
     var id: Self { self }
     var title: LocalizedStringResource {
@@ -9,7 +9,7 @@ enum AccessRule: String, CaseIterable, Identifiable {
     }
 }
 
-enum PhotoAction: String, CaseIterable, Identifiable {
+enum PhotoAction: String, CaseIterable, Identifiable, Codable {
     case view, edit, organize, share, delete
     var id: Self { self }
     var title: LocalizedStringResource {
@@ -32,7 +32,7 @@ enum PhotoAction: String, CaseIterable, Identifiable {
     }
 }
 
-enum GrantPreset: String, CaseIterable, Identifiable {
+enum GrantPreset: String, CaseIterable, Identifiable, Codable {
     case readOnly, organize, fullAccess, custom
     var id: Self { self }
     var title: LocalizedStringResource {
@@ -61,7 +61,7 @@ enum GrantPreset: String, CaseIterable, Identifiable {
     }
 }
 
-enum GrantDuration: String, CaseIterable, Identifiable {
+enum GrantDuration: String, CaseIterable, Identifiable, Codable {
     case session, hour, today
     var id: Self { self }
     var title: LocalizedStringResource {
@@ -69,20 +69,20 @@ enum GrantDuration: String, CaseIterable, Identifiable {
     }
 }
 
-enum ScopeAlbum: String, CaseIterable, Identifiable {
+enum ScopeAlbum: String, CaseIterable, Identifiable, Codable {
     case all = "All Photos", vacation = "Vacation", weekends = "Weekends"
     var id: Self { self }
 }
-enum ScopeDate: String, CaseIterable, Identifiable {
+enum ScopeDate: String, CaseIterable, Identifiable, Codable {
     case any = "Any time", today = "Today", lastHour = "Last hour"
     var id: Self { self }
 }
-enum ScopeMedia: String, CaseIterable, Identifiable {
+enum ScopeMedia: String, CaseIterable, Identifiable, Codable {
     case all = "All media", photos = "Photos", videos = "Videos"
     var id: Self { self }
 }
 
-struct PhotoScope: Equatable {
+struct PhotoScope: Equatable, Codable {
     var album: ScopeAlbum = .vacation
     var date: ScopeDate = .today
     var media: ScopeMedia = .photos
@@ -98,7 +98,7 @@ struct PhotoScope: Equatable {
     }
 }
 
-struct GrantDraft: Equatable {
+struct GrantDraft: Equatable, Codable {
     var preset: GrantPreset = .readOnly
     var duration: GrantDuration = .session
     var scope = PhotoScope()
@@ -120,7 +120,7 @@ struct GrantDraft: Equatable {
     }
 }
 
-struct DemoPhoto: Identifiable, Equatable {
+struct DemoPhoto: Identifiable, Equatable, Codable {
     let id: Int
     let asset: String
     let name: String
@@ -143,15 +143,15 @@ struct DemoPhoto: Identifiable, Equatable {
     }
 }
 
-struct DemoReceipt: Identifiable, Equatable {
-    let id = UUID()
+struct DemoReceipt: Identifiable, Equatable, Codable {
+    var id = UUID()
     let title: String
     let detail: String
     let symbol: String
     let date: Date
 }
 
-enum RunState: Equatable {
+enum RunState: String, Equatable, Codable {
     case inactive, running, paused, completed, revoked, expired
 }
 
@@ -163,6 +163,7 @@ enum DemoSheet: String, Identifiable {
 /// Deliberately local simulation. This model has no photo-library, network or ASP access.
 @MainActor @Observable
 final class DemoSession {
+    var grantID = UUID()
     var photos = DemoPhoto.samples
     var recentlyDeleted: [DemoPhoto] = []
     var grant: GrantDraft?
@@ -177,7 +178,10 @@ final class DemoSession {
     var approvedPhotoIDs: Set<Int> = []
     var notice: String?
     var appearance = "System"
-    private var workAction: PhotoAction = .view
+    var workAction: PhotoAction = .view
+    var usesNativeActivity = false
+    var liveActivityMessage = "Not started"
+    @ObservationIgnored var didChange: (() -> Void)?
 
     var isAuthorized: Bool {
         grant != nil && [.running, .paused, .completed].contains(state)
@@ -207,6 +211,8 @@ final class DemoSession {
     func matching(_ scope: PhotoScope) -> [DemoPhoto] { photos.filter { scope.contains($0) } }
 
     func issue(_ draft: GrantDraft, at date: Date = .now) {
+        defer { didChange?() }
+        grantID = UUID()
         now = date
         grant = draft
         approvedPhotoIDs = []
@@ -226,6 +232,7 @@ final class DemoSession {
     }
 
     func tick(at date: Date = .now) {
+        defer { didChange?() }
         now = date
         if let expiresAt, date >= expiresAt, [.running, .paused, .completed].contains(state) {
             state = .expired
@@ -242,6 +249,8 @@ final class DemoSession {
     }
 
     func togglePause() {
+        defer { didChange?() }
+        refreshAuthorization()
         guard isAuthorized else { return }
         if state == .running {
             state = .paused
@@ -255,6 +264,7 @@ final class DemoSession {
     }
 
     func revoke(at date: Date = .now) {
+        defer { didChange?() }
         guard grant != nil, state != .revoked else { return }
         state = .revoked
         approvedPhotoIDs = []
@@ -264,6 +274,7 @@ final class DemoSession {
     }
 
     func requestDeletion() {
+        defer { didChange?() }
         tickWithoutProgress()
         guard isAuthorized else { notice = "Grant access before asking Skydive to work with photos."; return }
         guard grant?[rule: .delete] != .deny else {
@@ -277,6 +288,7 @@ final class DemoSession {
 
     @discardableResult
     func confirmDeletion(at date: Date = .now) -> Bool {
+        defer { didChange?() }
         now = date
         guard isAuthorized, grant?[rule: .delete] != .deny, !approvedPhotoIDs.isEmpty,
               approvedPhotoIDs.isSubset(of: Set(duplicatePhotos.map(\.id))) else {
@@ -295,12 +307,14 @@ final class DemoSession {
     }
 
     func declineDeletion() {
+        defer { didChange?() }
         approvedPhotoIDs = []
         append("Move to Trash declined", detail: "No photos were changed.", symbol: "hand.raised", at: now)
         sheet = .activity
     }
 
     func restorePhotos(_ ids: Set<Int>, at date: Date = .now) {
+        defer { didChange?() }
         let restored = recentlyDeleted.filter { ids.contains($0.id) }
         guard !restored.isEmpty else { return }
         photos.append(contentsOf: restored)
@@ -310,6 +324,8 @@ final class DemoSession {
     }
 
     func reset() {
+        defer { didChange?() }
+        grantID = UUID()
         photos = DemoPhoto.samples
         recentlyDeleted = []
         grant = nil
@@ -322,6 +338,37 @@ final class DemoSession {
         islandExpanded = false
         sheet = nil
         notice = nil
+    }
+
+    /// Live Activity actions are bound to one grant and safe to replay.
+    @discardableResult
+    func setPaused(_ paused: Bool, for id: UUID, at date: Date = .now) -> Bool {
+        defer { didChange?() }
+        refreshAuthorization(at: date)
+        guard grantID == id, isAuthorized, !needsViewAccess, workTotal > 0,
+              state == .running || state == .paused else { return false }
+        let target: RunState = paused ? .paused : .running
+        guard state != target else { return true }
+        state = target
+        append(paused ? "Agent paused" : "Agent resumed", detail: "Changed from Live Activity.",
+               symbol: paused ? "pause.circle" : "play.circle", at: date)
+        return true
+    }
+
+    func pauseForBackgroundLimit() {
+        guard state == .running else { return }
+        state = .paused
+        append("Agent paused", detail: "Background time ended. Resume to continue.", symbol: "pause.circle", at: .now)
+        didChange?()
+    }
+
+    func refreshAuthorization(at date: Date = .now) {
+        now = date
+        if let expiresAt, date >= expiresAt, [.running, .paused, .completed].contains(state) {
+            state = .expired
+            approvedPhotoIDs = []
+            append("Access expired", detail: "Skydive can no longer act in Photos.", symbol: "clock", at: date)
+        }
     }
 
     private func tickWithoutProgress() {

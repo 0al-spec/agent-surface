@@ -15,10 +15,14 @@ targets:
   AgentSurfacePlayground:
     type: application
     platform: iOS
-    sources: [AgentSurfacePlayground]
+    sources: [AgentSurfacePlayground, Shared]
+    dependencies:
+      - target: AgentSurfaceLiveActivity
+        embed: true
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: org.zeroal.AgentSurfacePlayground
+        INFOPLIST_FILE: AgentSurfacePlayground/Info.plist
         INFOPLIST_KEY_CFBundleDisplayName: Agent Surface
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
@@ -26,6 +30,21 @@ targets:
         TARGETED_DEVICE_FAMILY: '1,2'
         SWIFT_EMIT_LOC_STRINGS: YES
         ASSETCATALOG_COMPILER_APPICON_NAME: ''
+  AgentSurfaceLiveActivity:
+    type: app-extension
+    platform: iOS
+    sources: [AgentSurfaceLiveActivity, Shared]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.zeroal.AgentSurfacePlayground.LiveActivity
+        INFOPLIST_FILE: AgentSurfaceLiveActivity/Info.plist
+        INFOPLIST_KEY_CFBundleDisplayName: Skydive Activity
+        APPLICATION_EXTENSION_API_ONLY: YES
+        CODE_SIGN_STYLE: Automatic
+        SKIP_INSTALL: YES
+        TARGETED_DEVICE_FAMILY: '1,2'
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: $(inherited) WIDGET_EXTENSION
+        SWIFT_EMIT_LOC_STRINGS: YES
   AgentSurfacePlaygroundTests:
     type: bundle.unit-test
     platform: iOS

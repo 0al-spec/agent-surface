@@ -5,6 +5,7 @@ final class GrantJourneyTests: XCTestCase {
     func testGrantApprovalAndRevocationJourney() {
         continueAfterFailure = false
         let app = XCUIApplication()
+        app.launchArguments = ["--reset-demo"]
         app.launch()
         capture("01-home")
         tap(app.buttons["home.photos"])
@@ -34,22 +35,20 @@ final class GrantJourneyTests: XCTestCase {
         tap(app.buttons["Allow Access"])
         tap(app.buttons["photos.close"])
         XCTAssertTrue(app.buttons["home.photos"].waitForExistence(timeout: 3))
-        XCTAssertTrue(app.buttons["agent.island"].exists)
         capture("22-home-with-agent")
         tap(app.buttons["home.photos"])
-        tap(app.buttons["agent.island"])
-        tap(app.buttons["Pause"])
+        tap(app.buttons["photos.agentAccess"])
+        tap(app.buttons["Pause Agent"])
         XCTAssertTrue(app.staticTexts["Agent paused"].firstMatch.exists)
         capture("06-island-paused")
-        let progress = app.progressIndicators["agent.progress"]
+        let progress = app.progressIndicators["activity.progress"]
         let pausedValue = progress.value as? String
-        tap(app.buttons["Resume"])
-        XCTAssertTrue(app.buttons["Pause"].waitForExistence(timeout: 3))
+        tap(app.buttons["Resume Agent"])
+        XCTAssertTrue(app.buttons["Pause Agent"].waitForExistence(timeout: 3))
         let advancing = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
             (progress.value as? String) != pausedValue
         }, object: nil)
         XCTAssertEqual(XCTWaiter.wait(for: [advancing], timeout: 5), .completed)
-        tap(app.buttons["Access"])
         capture("07-active-grant")
         tap(app.buttons["activity.reviewDuplicates"])
         XCTAssertTrue(app.staticTexts["Move 12 photos to Trash?"].waitForExistence(timeout: 3))
@@ -83,6 +82,7 @@ final class GrantJourneyTests: XCTestCase {
     func testCardKeepsShellAndCancelsScopeDraft() {
         continueAfterFailure = false
         let app = XCUIApplication()
+        app.launchArguments = ["--reset-demo"]
         app.launch()
         tap(app.buttons["home.photos"])
         tap(app.buttons["photos.agentAccess"])
@@ -120,6 +120,7 @@ final class GrantJourneyTests: XCTestCase {
     func testDarkAppearanceGrant() {
         continueAfterFailure = false
         let app = XCUIApplication()
+        app.launchArguments = ["--reset-demo"]
         app.launch()
         tap(app.buttons["home.settings"])
         tap(app.segmentedControls.buttons["Dark"])
@@ -135,13 +136,14 @@ final class GrantJourneyTests: XCTestCase {
     func testDeniedViewOffersAccessReview() {
         continueAfterFailure = false
         let app = XCUIApplication()
+        app.launchArguments = ["--reset-demo"]
         app.launch()
         tap(app.buttons["home.photos"])
         tap(app.buttons["photos.agentAccess"])
         tap(app.buttons["Continue"])
         tap(app.segmentedControls["permission.view"].buttons["Deny"])
         tap(app.buttons["Allow Access"])
-        tap(app.buttons["agent.island"])
+        tap(app.buttons["photos.agentAccess"])
         XCTAssertTrue(app.staticTexts["View access required"].firstMatch.exists)
         XCTAssertFalse(app.buttons["Resume"].exists)
         capture("15-view-access-required")
@@ -152,6 +154,7 @@ final class GrantJourneyTests: XCTestCase {
     func testPhotosOpensAndClosesIndependently() {
         continueAfterFailure = false
         let app = XCUIApplication()
+        app.launchArguments = ["--reset-demo"]
         app.launch()
         tap(app.buttons["home.photos"])
         let libraryBar = app.navigationBars["Library"]
@@ -175,6 +178,55 @@ final class GrantJourneyTests: XCTestCase {
         XCTAssertGreaterThan(libraryBar.staticTexts["Library"].frame.height, 30)
         tap(app.buttons["photos.close"])
         XCTAssertTrue(app.buttons["home.photos"].waitForExistence(timeout: 3))
+    }
+
+    func testNativeLiveActivityPauseResumeAndDeepLink() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["--reset-demo"]
+        app.launch()
+        tap(app.buttons["home.skydive"])
+        tap(app.buttons["preset.organize"])
+        tap(app.buttons["Continue"])
+        tap(app.buttons["Allow Access"])
+        tap(app.buttons["photos.agentAccess"])
+        let nativeStatus = app.descendants(matching: .any)["activity.systemStatus"].firstMatch
+        let live = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            (nativeStatus.exists && (nativeStatus.value as? String) == "On") || app.staticTexts["On"].exists
+        }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [live], timeout: 8), .completed)
+        capture("29-native-status")
+        for _ in 0..<2 where !app.buttons["Pause Agent"].isHittable { app.swipeUp() }
+        tap(app.buttons["Pause Agent"])
+        XCUIDevice.shared.press(.home)
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        XCTAssertTrue(springboard.wait(for: .runningForeground, timeout: 5))
+        springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.08, dy: 0.01))
+            .press(forDuration: 0.1, thenDragTo: springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.08, dy: 0.8)))
+        XCTAssertTrue(springboard.buttons["Resume"].waitForExistence(timeout: 5))
+        if springboard.buttons["Allow"].exists { tap(springboard.buttons["Allow"]) }
+        capture("34-native-lock-screen")
+        XCUIDevice.shared.press(.home)
+        springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.045)).press(forDuration: 1.2)
+        XCTAssertTrue(springboard.buttons["Resume"].waitForExistence(timeout: 5))
+        capture("31-native-expanded-paused")
+        tap(springboard.buttons["Resume"])
+        XCTAssertTrue(springboard.buttons["Pause"].waitForExistence(timeout: 5))
+        capture("32-native-expanded-running")
+        tap(springboard.buttons["Pause"])
+        XCTAssertTrue(springboard.buttons["Resume"].waitForExistence(timeout: 5))
+        springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8)).tap()
+        XCTAssertTrue(springboard.buttons["Resume"].waitForNonExistence(timeout: 5))
+        capture("30-native-compact")
+        springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.045)).press(forDuration: 1.2)
+        tap(springboard.buttons["Access"])
+        XCTAssertTrue(app.navigationBars["Agent Access"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Resume Agent"].exists)
+        capture("33-native-deep-link")
+        for _ in 0..<5 where !app.buttons["activity.revoke"].isHittable { app.swipeUp() }
+        tap(app.buttons["activity.revoke"])
+        tap(app.buttons.matching(NSPredicate(format: "label == %@ AND identifier != %@", "Revoke Access", "activity.revoke")).firstMatch)
+        XCTAssertTrue(app.buttons["activity.revoke"].waitForNonExistence(timeout: 5))
     }
 
     private func tap(_ element: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {

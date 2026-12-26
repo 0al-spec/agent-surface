@@ -6,11 +6,12 @@ Skydive's permissions, scope and duration, watches its activity, approves a
 specific move to Recently Deleted, revokes access and restores photos.
 
 This is an **informative UI concept**, not an ASP implementation or conformance
-subject. Photos, Skydive, identity badges, activity receipts and the expandable
-island are simulated inside one application. There is no Apple/OpenAI integration,
-real Dynamic Island extension, model invocation, credential handling or security
-enforcement. The application does not request photo-library access or make
-network requests. Its sample library is bundled and all mutable state is in memory.
+subject. Photos, Skydive, identity badges and activity receipts are simulated.
+Live Activities use a real ActivityKit / WidgetKit extension with Dynamic Island
+and Lock Screen presentations. There is no model invocation, credential handling
+or security enforcement. The application does not request photo-library access
+or make network requests. Its sample library is bundled; demo state is saved
+locally so system actions can reconnect to the same grant after a process restart.
 
 ## Open and run
 
@@ -68,8 +69,10 @@ build; the example paths above are placeholders, not permission to bypass them.
 4. Open **Photo Scope**. Combine an album, date and media type; optionally add
    Favorites. The matching count and thumbnails update. Apply Scope, then
    **Allow Access**. Cancel/back leaves uncommitted settings unchanged.
-5. Tap the black activity capsule to expand it. Pause/resume the progress or
-   open Access. The capsule remains available when returning to the demo home.
+5. Leave the app or lock the phone to see the native Live Activity. Touch and
+   hold the Dynamic Island to expand it. Pause/resume there, or tap Access to
+   return to the same Grant. The in-app capsule remains a fallback when Live
+   Activities are unavailable, disabled or dismissed.
 6. In **Agent Access**, choose **Review Duplicates**. Review the exact selected
    photos, then approve or decline. Approval moves only those demo items to Recently Deleted;
    the activity history records the result. Read Only denies this action.
@@ -78,21 +81,49 @@ build; the example paths above are placeholders, not permission to bypass them.
 8. Open **Recently Deleted** from Photos options or Collections. Restore one
    photo or all photos, including after revocation. Open **Activity Log** to
    review the move, revocation and recovery. The agent has no permanent-delete
-   operation; resetting/relaunching clears this in-memory demonstration.
+   operation; Reset Demo clears the saved demonstration.
 9. Open **Settings** on the demo home to switch appearance, inspect About, or
-   **Reset Demo**. Relaunching also resets the in-memory demo.
+   **Reset Demo**. Relaunching restores progress, grants, photos and the journal.
 
 The initial library has 36 items, of which 24 match Vacation + Today + Photos.
 Twelve of those are explicitly marked sample duplicates. Their repeated images
 are intentional. Dates are fixture metadata relative to the demo scenario,
 not EXIF values. Grant deadlines use the actual clock. A Session grant lasts
-until revocation, reset or process exit; work advances only while the app is active.
+until revocation or reset. A running task restored after process termination is
+paused rather than claiming work happened while the process was absent.
+
+## Native Live Activity
+
+The shared attributes contain only a grant identifier and small display state.
+The extension renders compact, minimal, expanded and Lock Screen presentations.
+It does not read the photo library or a shared container. `LiveActivityIntent`
+runs in the app process, where it restores the saved demo and applies an
+idempotent pause/resume command bound to the current grant identifier. Expired,
+revoked and replaced grants cannot be resumed by an old system button.
+
+Updates follow actual demo progress. Completion ends the activity and leaves a
+short result on the Lock Screen; revocation, expiry and reset dismiss it.
+If the user dismisses an activity, the app does not continually recreate it;
+Agent Access offers **Show Live Activity** to retry. Disabled system permission
+and request failures leave the in-app controls usable.
+
+The short local task requests finite iOS background execution time. If iOS ends
+that time, the task pauses and the last saved progress is preserved. A stale
+activity asks the user to open Photos instead of presenting old data as current.
+This is not an always-running background agent or an APNs-backed service.
+
+Implementation follows Apple's [ActivityKit lifecycle](https://developer.apple.com/documentation/activitykit/displaying-live-data-with-live-activities)
+and [interactive Live Activities](https://developer.apple.com/documentation/widgetkit/adding-interactivity-to-widgets-and-live-activities)
+APIs. No App Group, push notification entitlement or server is required for this
+local workflow. Sign both the app and extension with the same development team.
 
 ## Verification boundary
 
 The unit tests cover composed scope filters, draft isolation, pause/revoke,
 denied deletion, exact-once demo approval, expiry, replacement of a Grant and
-reset, plus lossless, repeat-safe recovery after revocation. They validate this UI state model only. They do not test protocol
+reset, lossless recovery after revocation, persisted-state restoration,
+grant-bound/idempotent Live Activity commands and background-time expiration.
+They validate this UI state model only. They do not test protocol
 authorization, cryptographic evidence, sandboxing or interoperability.
 
 Visual/device validation is recorded separately in [VALIDATION.md](VALIDATION.md).

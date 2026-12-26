@@ -97,6 +97,23 @@ struct ActivitySheet: View {
                 Section {
                     PassportHeader()
                     GrantStatusRow(session: session)
+                    VStack(alignment: .leading, spacing: 8) {
+                        HStack {
+                            Text(session.statusTitle)
+                            Spacer()
+                            Text("\(session.progress) of \(session.workTotal)").monospacedDigit()
+                        }.font(.subheadline)
+                        ProgressView(value: Double(session.progress), total: Double(max(1, session.workTotal)))
+                            .tint(.green)
+                            .accessibilityIdentifier("activity.progress")
+                            .accessibilityValue("\(session.progress)")
+                    }
+                    LabeledContent("Live Activity", value: session.liveActivityMessage)
+                        .accessibilityIdentifier("activity.systemStatus")
+                        .accessibilityValue(session.liveActivityMessage)
+                    if !session.usesNativeActivity && (session.state == .running || session.state == .paused) {
+                        Button("Show Live Activity") { DemoRuntime.shared.retryLiveActivity() }
+                    }
                 }
                 Section("Access") {
                     if let grant = session.grant {

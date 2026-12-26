@@ -144,4 +144,76 @@ struct DemoSessionTests {
         }
     }
 
+    @Test func liveActivityCommandsAreIdempotentAndBoundToGrant() {
+        let session = DemoSession()
+        session.issue(GrantDraft())
+        let firstGrant = session.grantID
+        #expect(session.setPaused(true, for: firstGrant))
+        let receiptCount = session.receipts.count
+        #expect(session.setPaused(true, for: firstGrant))
+        #expect(session.state == .paused)
+        #expect(session.receipts.count == receiptCount)
+        #expect(session.setPaused(false, for: firstGrant))
+        session.tick()
+        #expect(session.progress == 1)
+        session.issue(GrantDraft())
+        #expect(!session.setPaused(true, for: firstGrant))
+        #expect(session.state == .running)
+    }
+
+    @Test func liveActivityCannotResumeExpiredRevokedOrDeniedAccess() {
+        let session = DemoSession()
+        var grant = GrantDraft()
+        grant.duration = .hour
+        let start = Date.now
+        session.issue(grant, at: start)
+        #expect(!session.setPaused(false, for: session.grantID, at: start.addingTimeInterval(3601)))
+        #expect(session.state == .expired)
+        session.issue(grant)
+        session.revoke()
+        #expect(!session.setPaused(false, for: session.grantID))
+        grant[rule: .view] = .deny
+        session.issue(grant)
+        #expect(!session.setPaused(false, for: session.grantID))
+        #expect(session.progress == 0)
+        #expect(session.liveActivityState.status == .needsAccess)
+    }
+
+    @Test func coldLaunchRestoresPhotosAndGrantButInvalidatesApproval() throws {
+        let session = DemoSession()
+        var grant = GrantDraft()
+        grant.select(.organize)
+        session.issue(grant)
+        session.tick()
+        session.requestDeletion()
+        #expect(session.confirmDeletion())
+        let data = try JSONEncoder().encode(session.snapshot)
+        let saved = try JSONDecoder().decode(DemoSessionSnapshot.self, from: data)
+        #expect(saved == session.snapshot)
+        let restored = DemoSession()
+        restored.restore(saved)
+        #expect(restored.grantID == session.grantID)
+        #expect(restored.state == .paused)
+        #expect(restored.progress == 1)
+        #expect(restored.recentlyDeleted.count == 12)
+        #expect(restored.receipts == session.receipts)
+        #expect(restored.approvedPhotoIDs.isEmpty)
+        #expect(restored.sheet == nil)
+        #expect(!restored.confirmDeletion())
+        #expect(restored.setPaused(false, for: restored.grantID))
+    }
+
+    @Test func backgroundExpirationPausesWithoutInventingProgress() {
+        let session = DemoSession()
+        session.issue(GrantDraft())
+        session.tick()
+        session.pauseForBackgroundLimit()
+        session.tick()
+        #expect(session.progress == 1)
+        #expect(session.liveActivityState.status == .paused)
+        #expect(session.receipts.first?.detail == "Background time ended. Resume to continue.")
+        session.reset()
+        #expect(session.grant == nil)
+        #expect(session.liveActivityState.status == .revoked)
+    }
 }
