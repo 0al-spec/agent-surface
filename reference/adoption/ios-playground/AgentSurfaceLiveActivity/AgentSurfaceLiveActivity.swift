@@ -39,6 +39,11 @@ struct SkydiveLiveActivity: Widget {
                 }
                 DynamicIslandExpandedRegion(.trailing) {
                     ActivityStatusIcon(state: context.state, isStale: context.isStale)
+                        .font(.headline)
+                        .fixedSize()
+                        // Keep the glyph inside the curved region's clipping boundary.
+                        .frame(width: 32, height: 28)
+                        .padding(.trailing, 4)
                 }
                 DynamicIslandExpandedRegion(.bottom) {
                     VStack(alignment: .leading, spacing: 8) {

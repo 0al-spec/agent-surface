@@ -155,3 +155,19 @@ The state model and native Live Activity implementation are unchanged.
 `grant-controls-device.log`: signed device build passed, and installation on
 the physical Air succeeded. iOS rejected launch because the phone was locked;
 this revision was not visually inspected on the physical screen.
+
+## Expanded Live Activity status icon
+
+Reserved a 32 × 28 point slot with an additional trailing inset for the
+expanded Dynamic Island status glyph. This keeps the symbol clear of the
+region's curved clipping boundary. Compact, minimal and Lock Screen layout
+are unchanged.
+
+`live-icon-inset.xcresult`: the native Pause/Resume/Access scenario passed.
+Inspected system-rendered paused and running screenshots in
+`live-icon-inset-screenshots`: both status glyphs are complete, and the
+progress and lower controls remain fully visible on the iPhone Air simulator.
+
+`live-icon-inset-device.log`: signed device build passed. Installation and
+launch both succeeded on the physical iPhone Air with Egor Merkushev signing.
+Physical-screen appearance has not been independently verified.
