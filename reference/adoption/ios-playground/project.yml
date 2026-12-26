@@ -34,7 +34,7 @@ targets:
         INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
         TARGETED_DEVICE_FAMILY: '1,2'
         SWIFT_EMIT_LOC_STRINGS: YES
-        ASSETCATALOG_COMPILER_APPICON_NAME: ''
+        ASSETCATALOG_COMPILER_APPICON_NAME: AgentSurface
   AgentSurfaceLiveActivity:
     type: app-extension
     platform: iOS

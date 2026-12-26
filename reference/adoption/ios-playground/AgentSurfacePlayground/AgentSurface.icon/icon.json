@@ -1,0 +1,90 @@
+{
+  "features": [
+    "refractivity"
+  ],
+  "fill-specializations": [
+    {
+      "value": {
+        "linear-gradient": [
+          "srgb:0.97647,0.98431,1.00000,1.00000",
+          "srgb:0.76863,0.85882,1.00000,1.00000"
+        ]
+      }
+    },
+    {
+      "appearance": "dark",
+      "value": {
+        "linear-gradient": [
+          "srgb:0.12549,0.17255,0.25490,1.00000",
+          "srgb:0.04706,0.06275,0.10588,1.00000"
+        ]
+      }
+    }
+  ],
+  "groups": [
+    {
+      "layers": [
+        {
+          "glass": false,
+          "image-name": "Sphere.svg",
+          "name": "Sphere"
+        }
+      ],
+      "name": "Cobalt",
+      "shadow": {
+        "kind": "layer-color",
+        "opacity": 0.52
+      },
+      "translucency": {
+        "enabled": false,
+        "value": 0.3
+      }
+    },
+    {
+      "layers": [
+        {
+          "glass": true,
+          "image-name": "Ring.svg",
+          "name": "Open ring"
+        }
+      ],
+      "name": "Glass",
+      "refractivity": {
+        "depth": 0.25,
+        "enabled": true,
+        "strength": 0.6
+      },
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.38
+      },
+      "translucency": {
+        "enabled": true,
+        "value": 0.18
+      }
+    },
+    {
+      "layers": [
+        {
+          "glass": false,
+          "image-name": "Reflection.svg",
+          "name": "Blue reflection"
+        }
+      ],
+      "name": "Reflected light",
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0
+      },
+      "translucency": {
+        "enabled": false,
+        "value": 0.3
+      }
+    }
+  ],
+  "supported-platforms": {
+    "squares": [
+      "iOS"
+    ]
+  }
+}

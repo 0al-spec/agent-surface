@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		028678300249C5E1DBD7F5EA /* SetAgentPausedIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = E8CFB3AADB3EF0403EBE0404 /* SetAgentPausedIntent.swift */; };
 		03B8B8ED043B1769104FB50E /* ASPReceipts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1C605D6728A438156465BA32 /* ASPReceipts.swift */; };
+		053EA79FD91D5A4B2147E31B /* AgentSurface.icon in Resources */ = {isa = PBXBuildFile; fileRef = 92648F88C8ABED5248F29D4D /* AgentSurface.icon */; };
 		065EF039B7F9F56B3DD0F9EC /* ASPJSON.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0AF3B14A1FEA1BDAE4533BF1 /* ASPJSON.swift */; };
 		10AA53C610D183144311C7B0 /* ASPExecutionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 869ED3E9E37364BF1F2CDA20 /* ASPExecutionTests.swift */; };
 		3F159B51471CCC8382C58746 /* HomeScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 37496AE1418E484F5C38B930 /* HomeScreen.swift */; };
@@ -91,6 +92,7 @@
 		809CE38AE63DC6D7E6D3D3DB /* AgentSurfaceLiveActivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgentSurfaceLiveActivity.swift; sourceTree = "<group>"; };
 		869ED3E9E37364BF1F2CDA20 /* ASPExecutionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ASPExecutionTests.swift; sourceTree = "<group>"; };
 		8B7E636F06067FD78323DBAB /* GrantJourneyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GrantJourneyTests.swift; sourceTree = "<group>"; };
+		92648F88C8ABED5248F29D4D /* AgentSurface.icon */ = {isa = PBXFileReference; lastKnownFileType = wrapper.icon; path = AgentSurface.icon; sourceTree = "<group>"; };
 		ADF36F303F96084E7B4727D3 /* AgentSurfacePlaygroundUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = AgentSurfacePlaygroundUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		B5B94738C52228CBA6046F05 /* AgentActivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgentActivity.swift; sourceTree = "<group>"; };
 		C460A3D6D2DB242A3724FD88 /* AgentActivityAttributes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgentActivityAttributes.swift; sourceTree = "<group>"; };
@@ -171,6 +173,7 @@
 			isa = PBXGroup;
 			children = (
 				B5B94738C52228CBA6046F05 /* AgentActivity.swift */,
+				92648F88C8ABED5248F29D4D /* AgentSurface.icon */,
 				ED10040E400D0E6584DBF2F0 /* AgentSurfacePlayground.entitlements */,
 				EAAD1D6FD3777ADEA913839F /* AgentSurfacePlaygroundApp.swift */,
 				D005FD575B5CE332F0078B68 /* Assets.xcassets */,
@@ -324,6 +327,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				053EA79FD91D5A4B2147E31B /* AgentSurface.icon in Resources */,
 				6EA74558ADA31ED974C58110 /* Assets.xcassets in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -573,7 +577,7 @@
 		A891BC5F84BFE218FA0ADE00 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				ASSETCATALOG_COMPILER_APPICON_NAME = "";
+				ASSETCATALOG_COMPILER_APPICON_NAME = AgentSurface;
 				CODE_SIGN_ENTITLEMENTS = AgentSurfacePlayground/AgentSurfacePlayground.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				INFOPLIST_FILE = AgentSurfacePlayground/Info.plist;
@@ -595,7 +599,7 @@
 		CACA2552B30522BBC0975A6D /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				ASSETCATALOG_COMPILER_APPICON_NAME = "";
+				ASSETCATALOG_COMPILER_APPICON_NAME = AgentSurface;
 				CODE_SIGN_ENTITLEMENTS = AgentSurfacePlayground/AgentSurfacePlayground.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				INFOPLIST_FILE = AgentSurfacePlayground/Info.plist;

@@ -1,5 +1,24 @@
 # Validation
 
+## Agent Surface app icon
+
+On 2026-12-26, checked the three SVG layers in Icon Composer. Only the
+open ring uses Liquid Glass. Inspected Default and Dark at 1024 px and
+at small sizes, plus the Clear and Tinted variants. The Xcode 27.1 device
+build names `AgentSurface` as its primary icon and includes the compiled
+appearance variants in `Assets.car`.
+
+`icon-springboard.xcresult` passed 32 model/core tests and the two selected
+UI scenarios on the iPhone Air simulator running iOS 27.0. The SpringBoard
+captures show the blue sphere on the app and the Skydive asterisk in the
+Live Activity. Pause, resume, deep linking and the chat handoff to Photos
+all passed.
+
+The signed build in `icon-device.log` passed deep signature verification
+and retained the existing iPad orientation warning. CoreDevice confirmed
+installation and launch on the physical iPhone Air. The running executable
+matched that installation. Visual checks used Icon Composer and the simulator.
+
 ## Skydive chat and photo organization
 
 On 2026-12-26, Xcode 27.1 ran the tests on the dedicated iPhone Air simulator
