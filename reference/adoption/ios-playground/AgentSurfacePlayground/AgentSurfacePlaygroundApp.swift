@@ -114,7 +114,7 @@ struct PrimaryAction: View {
 
     var body: some View {
         Button(action: action) {
-            Text(title).font(.headline).frame(maxWidth: .infinity).padding(.vertical, 9)
+            Text(title).font(.headline).frame(maxWidth: .infinity)
         }
         .buttonStyle(.glassProminent)
         .tint(destructive ? .red : .blue)
