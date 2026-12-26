@@ -16,8 +16,12 @@ network requests. Its sample library is bundled and all mutable state is in memo
 
 Open `AgentSurfacePlayground.xcodeproj`, select the `AgentSurfacePlayground`
 scheme and an iPhone simulator, then Run. Requires Xcode with the iOS 26 SDK or
-newer. The initial Grant opens as a compact material card and expands for detailed
-permissions. Segmented controls share a fixed trailing column, with stacked
+newer. The Grant uses one persistent material card: its passport, close/back controls
+and footer stay in a shared shell while the central content crossfades between
+overview, permissions and scope. The card expands for detail and contracts on
+return, without a navigation push. Back from scope discards unapplied filters;
+Apply Scope commits them to the grant draft. Reduce Motion disables the explicit
+transition animation. Segmented controls share a fixed trailing column, with stacked
 rows at accessibility text sizes. The app uses SwiftUI's system sheets, navigation, segmented pickers,
 Liquid Glass buttons and a native tab-bar accessory. There are no dependencies.
 

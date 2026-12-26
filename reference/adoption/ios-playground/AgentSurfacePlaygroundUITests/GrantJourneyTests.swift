@@ -75,6 +75,43 @@ final class GrantJourneyTests: XCTestCase {
         capture("14-activity-log")
     }
 
+    func testCardKeepsShellAndCancelsScopeDraft() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launch()
+        tap(app.buttons["home.photos"])
+        tap(app.buttons["photos.agentAccess"])
+        tap(app.buttons["preset.organize"])
+        let primary = app.buttons["grant.primary"]
+        let originalBottom = primary.frame.maxY
+        let originalWidth = primary.frame.width
+        capture("16-card-overview")
+        tap(primary)
+        XCTAssertTrue(app.segmentedControls["permission.organize"].waitForExistence(timeout: 3))
+        XCTAssertEqual(primary.frame.maxY, originalBottom, accuracy: 2)
+        XCTAssertEqual(primary.frame.width, originalWidth, accuracy: 2)
+        capture("17-card-permissions")
+        for _ in 0..<3 where app.buttons["permissions.scope"].frame.maxY >= primary.frame.minY { app.swipeUp() }
+        tap(app.buttons["permissions.scope"])
+        tap(app.buttons["scope.date"])
+        tap(app.buttons["Last hour"])
+        XCTAssertTrue(app.staticTexts["8 matching items"].waitForExistence(timeout: 3))
+        capture("18-card-scope")
+        tap(app.buttons["grant.back"])
+        XCTAssertTrue(app.buttons["permissions.scope"].waitForExistence(timeout: 3))
+        for _ in 0..<3 where app.buttons["permissions.scope"].frame.maxY >= primary.frame.minY { app.swipeUp() }
+        tap(app.buttons["permissions.scope"])
+        XCTAssertTrue(app.staticTexts["24 matching items"].waitForExistence(timeout: 3))
+        tap(app.buttons["grant.back"])
+        tap(app.buttons["grant.back"])
+        XCTAssertTrue(app.buttons["preset.organize"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["preset.organize"].isSelected)
+        XCTAssertEqual(primary.frame.maxY, originalBottom, accuracy: 2)
+        capture("19-card-returned")
+        tap(app.buttons["grant.close"])
+        XCTAssertFalse(app.buttons["agent.island"].exists)
+    }
+
     func testDarkAppearanceGrant() {
         continueAfterFailure = false
         let app = XCUIApplication()

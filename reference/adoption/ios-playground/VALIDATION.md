@@ -58,3 +58,18 @@ instead of an ineffective Resume, then opens the access editor. The model
 covers both Deny and Ask without silently elevating either permission.
 Progress interpolation respects Reduce Motion. The signed build was refreshed
 on the physical Air; screen inspection remains simulator-based.
+
+
+## Persistent card shell
+
+`card-shell.xcresult`: all 4 UI tests passed after replacing the Grant flow's
+navigation stack with a persistent shell and opacity transitions. A new test
+checks that the primary button retains its width and bottom position through
+overview/permissions/back, that the selected preset survives return, and that
+Back from Photo Scope discards unapplied filters. The existing full journey,
+dark appearance and blocked-view-access scenarios also passed.
+
+A simulator recording was inspected around the forward and return transitions:
+the shell resizes without a horizontal push, and the shared footer stays visible.
+The local `card-transition.mp4` excerpt shows these interactions at normal speed.
+The state-model implementation is unchanged from the 9-test Resume follow-up.
