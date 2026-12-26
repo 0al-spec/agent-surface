@@ -24,22 +24,22 @@ struct DemoShell: View {
     @State private var settingsPresented = false
 
     var body: some View {
-        HomeScreen(openPhotos: { photosLaunch = .library },
+        HomeScreen(session: session,
+                   openPhotos: { photosLaunch = .library },
                    openAgent: { photosLaunch = .agent },
                    openSettings: { settingsPresented = true })
-        .modifier(InAppActivityOverlay(session: session, isActive: photosLaunch == nil && !settingsPresented))
+        .accessibilityElement(children: .contain)
+        .accessibilityHidden(photosLaunch != nil || settingsPresented)
         .modifier(DemoPresentation(session: session, isActive: photosLaunch == nil && !settingsPresented))
         .background { HomeWallpaper() }
         .fullScreenCover(item: $photosLaunch) { launch in
-            NavigationStack {
-                PhotosScreen(session: session)
-            }
-            .modifier(DemoPresentation(session: session))
-            .task {
-                if launch == .agent {
-                    session.sheet = session.isAuthorized ? .activity : .grant
+            PhotosScreen(session: session)
+                .modifier(DemoPresentation(session: session))
+                .task {
+                    if launch == .agent {
+                        session.sheet = session.isAuthorized ? .activity : .grant
+                    }
                 }
-            }
         }
         .fullScreenCover(isPresented: $settingsPresented) {
             NavigationStack {
@@ -204,7 +204,6 @@ struct DemoSettings: View {
                 NavigationLink("About this concept") { AboutDemo() }
             }
         }
-        .modifier(InAppActivityOverlay(session: session))
         .navigationTitle("Settings")
         .confirmationDialog("Start again?", isPresented: $confirmReset, titleVisibility: .visible) {
             Button("Reset Demo", role: .destructive) { session.reset() }

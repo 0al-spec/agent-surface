@@ -1,116 +1,81 @@
 import SwiftUI
 
-enum DemoSurface {
-    static let canvas = Color(uiColor: .systemBackground)
-    static let activity = Color(uiColor: .secondarySystemBackground)
-    static let activityOutline = Color.primary.opacity(0.10)
-    static let activityShadow = Color.black.opacity(0.18)
-}
+/// Foreground controls track the task even when the system Live Activity isn't visible.
+struct AgentActivityBar: View {
+    enum Location: String { case photos, home }
 
-/// Floats within the foreground screen's content area without changing its safe area or navigation.
-struct InAppActivityOverlay: ViewModifier {
     let session: DemoSession
-    var isActive = true
-
-    func body(content: Content) -> some View {
-        content.overlay(alignment: .top) {
-            if isActive && session.isAuthorized && !session.usesNativeActivity {
-                AgentIsland(session: session)
-                    .padding(.horizontal, 16)
-                    .padding(.top, 8)
-                    .transition(.opacity)
-            }
-        }
-    }
-}
-
-struct AgentIsland: View {
-    @Bindable var session: DemoSession
+    let location: Location
+    let openAccess: () -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        VStack(spacing: 16) {
-            Button {
-                withAnimation(reduceMotion ? nil : .spring(response: 0.42, dampingFraction: 0.82)) {
-                    session.islandExpanded.toggle()
-                }
-            } label: {
+        let activity = session.liveActivityState
+        HStack(spacing: 4) {
+            Button(action: openAccess) {
                 HStack(spacing: 10) {
-                    Image(systemName: "asterisk").font(.title3)
-                    Text(session.statusTitle).font(.subheadline.weight(.medium)).lineLimit(1)
-                    Spacer(minLength: 8)
-                    Image(systemName: session.state == .paused ? "pause.circle" : "checkmark.shield")
-                        .foregroundStyle(session.state == .paused ? .orange : .green)
+                    AgentMark(size: 29)
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text("Skydive").font(.subheadline.weight(.semibold))
+                        Text(detail(for: activity))
+                            .font(.caption.weight(.medium))
+                            .foregroundStyle(.primary.opacity(0.8))
+                    }
+                    .lineLimit(1)
+                    Spacer(minLength: 0)
+                    if activity.canPauseOrResume {
+                        Text("\(activity.progress) of \(activity.total)")
+                            .font(.subheadline.monospacedDigit())
+                            .fixedSize()
+                            .contentTransition(.numericText())
+                            .animation(reduceMotion ? nil : .snappy, value: activity.progress)
+                    } else {
+                        Image(systemName: session.needsViewAccess ? "lock.fill" : "checkmark.shield.fill")
+                            .foregroundStyle(session.needsViewAccess ? .orange : .green)
+                            .padding(.trailing, 8)
+                            .accessibilityHidden(true)
+                    }
                 }
+                .frame(minHeight: 44)
                 .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel(session.islandExpanded ? "Collapse agent activity" : "Expand agent activity")
-            .accessibilityIdentifier("agent.island")
-            if session.islandExpanded {
-                ExpandedIsland(session: session)
-                    .transition(.opacity.combined(with: .scale(scale: 0.96, anchor: .top)))
+            .accessibilityIdentifier("\(location.rawValue).agentAccess")
+            .accessibilityHint("Opens Agent Access")
+            if activity.canPauseOrResume {
+                Button(action: session.togglePause) {
+                    ZStack {
+                        Circle().stroke(.primary.opacity(0.18), lineWidth: 2.5)
+                        Circle()
+                            .trim(from: 0, to: CGFloat(activity.progress) / CGFloat(max(1, activity.total)))
+                            .stroke(activity.status == .paused ? Color.orange : Color.accentColor,
+                                    style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
+                            .rotationEffect(.degrees(-90))
+                            .animation(reduceMotion ? nil : .linear(duration: 0.7), value: activity.progress)
+                        Image(systemName: activity.status == .paused ? "play.fill" : "pause.fill")
+                            .font(.system(size: 12, weight: .semibold))
+                    }
+                    .frame(width: 28, height: 28)
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
+                }
+                .accessibilityLabel(activity.status == .paused ? "Resume Skydive" : "Pause Skydive")
+                .accessibilityIdentifier("\(location.rawValue).pauseResume")
             }
         }
-        .foregroundStyle(.primary)
-        .padding(session.islandExpanded ? 20 : 14)
-        .frame(maxWidth: session.islandExpanded ? 420 : 300)
-        .background(DemoSurface.activity, in: .rect(cornerRadius: session.islandExpanded ? 32 : 26))
-        .overlay {
-            RoundedRectangle(cornerRadius: session.islandExpanded ? 32 : 26)
-                .strokeBorder(DemoSurface.activityOutline, lineWidth: 0.5)
-                .allowsHitTesting(false)
-        }
-        .shadow(color: DemoSurface.activityShadow, radius: 16, y: 8)
-        .frame(maxWidth: .infinity)
+        .buttonStyle(.plain)
+        .padding(.leading, 17)
+        .padding(.trailing, 9)
     }
-}
 
-struct ExpandedIsland: View {
-    let session: DemoSession
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    var body: some View {
-        VStack(spacing: 15) {
-            HStack {
-                VStack(alignment: .leading, spacing: 3) {
-                    Text("Skydive").font(.title3.bold())
-                    Text(session.needsViewAccess ? "Allow View Photos to start" : "Working in Photos").font(.caption).foregroundStyle(.secondary)
-                }
-                Spacer()
-                Text(session.timeRemaining).font(.caption).foregroundStyle(.green)
+    private func detail(for activity: AgentActivityAttributes.ContentState) -> LocalizedStringResource {
+        switch activity.status {
+        case .completed:
+            if activity.progress == 1 {
+                return activity.organizing ? "Organized 1 photo" : "Reviewed 1 photo"
             }
-            HStack {
-                Text("Scope").foregroundStyle(.secondary)
-                Spacer()
-                Text(session.grant?.scope.summary ?? "").lineLimit(1).minimumScaleFactor(0.8)
-            }.font(.subheadline)
-            VStack(spacing: 7) {
-                HStack {
-                    Text(session.statusTitle)
-                    Spacer()
-                    Text("\(session.progress) of \(session.workTotal)").monospacedDigit()
-                }.font(.caption).foregroundStyle(.secondary)
-                ProgressView(value: Double(session.progress), total: Double(max(1, session.workTotal)))
-                    .tint(.green)
-                    .animation(reduceMotion ? nil : .linear(duration: 0.7), value: session.progress)
-                    .accessibilityIdentifier("agent.progress")
-                    .accessibilityValue("\(session.progress)")
-            }
-            HStack(spacing: 10) {
-                Button {
-                    if session.state == .completed { session.sheet = .activity }
-                    else { session.togglePause() }
-                } label: {
-                    Label(session.state == .completed ? "Activity" : session.needsViewAccess ? "Review Access" : session.state == .paused ? "Resume" : "Pause",
-                          systemImage: session.state == .completed ? "list.bullet" : session.needsViewAccess ? "lock" : session.state == .paused ? "play.fill" : "pause.fill")
-                        .font(.subheadline).frame(maxWidth: .infinity).padding(.vertical, 5)
-                }
-                .buttonStyle(.glass)
-                Button { session.sheet = .activity } label: {
-                    Label("Access", systemImage: "checkmark.shield")
-                        .font(.subheadline).frame(maxWidth: .infinity).padding(.vertical, 5)
-                }.buttonStyle(.glass)
-            }
+            return activity.organizing ? "Organized \(activity.progress) photos" : "Reviewed \(activity.progress) photos"
+        case .paused: return "Paused"
+        default: return activity.title
         }
     }
 }

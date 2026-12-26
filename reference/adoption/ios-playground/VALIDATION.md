@@ -1,5 +1,51 @@
 # Validation
 
+## Foreground progress and Photos navigation
+
+The Photos tab-bar accessory and simulated home dock display the current
+Skydive task. The old in-app island has been removed. The native ActivityKit
+extension still owns the system presentations.
+
+On 2026-12-26, Xcode 27.1 ran the model and UI suites on the dedicated iPhone
+Air simulator with iOS 27.0. Build products, logs and result bundles are in the
+checkout-specific TB5 directory.
+
+- `foreground-photos.xcresult` passed all 29 model and core tests and all
+  nine UI scenarios. These included SpringBoard pause, resume and return
+  from the system Live Activity, plus the ASP issuance and recovery journeys.
+- The foreground checks compare Library title and photo coordinates before
+  and after consent, then scroll and compare the grid again at completion.
+  They check distinct hit targets for access and pause, resume from the
+  simulated home dock and inspect the final result through Agent Access.
+- The Photos journey checks the Library and Collections title frames, opens
+  Favorites, searches for Forest, opens a matching photo and closes both
+  the viewer and search before reopening Photos.
+
+Earlier runs exposed ambiguous UI queries for the covered home screen and
+the two Close buttons in search and the photo viewer. The bars now have
+distinct identifiers, and the viewer test scopes Close to its navigation bar.
+Simulator captures also caught a centered title and a clipped leading label.
+The final title uses its intrinsic width and the larger text sizes use the
+system title layout. The first full run also showed that the accessory
+covered the album labels on initial presentation. The follow-up reduced
+vertical spacing, increased the task label contrast and added assertions
+for the first visible album and the Videos filter.
+
+`foreground-layout.xcresult` passed all four affected scenarios after these
+adjustments. The two appearance runs check that the first album clears the
+bar on Air. The other runs cover denied access and Photos navigation,
+including filtering the library to videos. Inspected the light and dark Air
+simulator captures in `foreground-layout-screenshots` and the SpringBoard
+activity captures in `foreground-photos-screenshots`. No full Dynamic Type,
+iPad or older OS matrix was run.
+
+`foreground-photos-device.log` records a successful build. Deep signature
+verification passed and the app was installed on the physical iPhone Air
+with Egor Merkushev signing. The pre-existing iPad orientation warning also
+appears in the earlier `square-widgets-device.log`. The first launch request
+was denied because the device was locked. Physical-screen appearance was
+not independently inspected.
+
 ## Square home widgets
 
 Both home widgets use a 1:1 aspect ratio instead of a fixed 156-point height.
@@ -9,7 +55,7 @@ and photo cards are equally sized squares. The signed device build and signature
 verification passed; the update was installed and launched on physical Air.
 Physical-screen appearance was not independently inspected.
 
-## In-app activity overlay
+## In-app activity overlay (superseded)
 
 The fallback activity now overlays each foreground screen's content below native
 navigation. It is no longer a sibling above the screen in a vertical stack, and

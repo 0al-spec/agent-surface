@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct HomeScreen: View {
+    let session: DemoSession
     let openPhotos: () -> Void
     let openAgent: () -> Void
     let openSettings: () -> Void
@@ -35,7 +36,7 @@ struct HomeScreen: View {
             Spacer(minLength: 18)
             Text("Agent Surface · Interactive concept")
                 .font(.caption).foregroundStyle(.white.opacity(0.75))
-            HomeDock(action: openAgent)
+            HomeDock(session: session, action: openAgent)
         }
         .padding(.horizontal, 26)
         .padding(.bottom, 18)
@@ -111,21 +112,29 @@ struct HomeWidgets: View {
 }
 
 struct HomeDock: View {
+    let session: DemoSession
     let action: () -> Void
     var body: some View {
-        Button(action: action) {
-            HStack(spacing: 12) {
-                AgentMark(size: 38)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Try it with Skydive").font(.headline)
-                    Text("Open Photos and choose access").font(.caption).foregroundStyle(.secondary)
+        Group {
+            if session.isAuthorized {
+                AgentActivityBar(session: session, location: .home, openAccess: action)
+                    .padding(.vertical, 14)
+            } else {
+                Button(action: action) {
+                    HStack(spacing: 12) {
+                        AgentMark(size: 38)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Try it with Skydive").font(.headline)
+                            Text("Open Photos and choose access").font(.caption).foregroundStyle(.secondary)
+                        }
+                        Spacer(minLength: 0)
+                        Image(systemName: "arrow.up.right").font(.headline)
+                    }
+                    .padding(17)
                 }
-                Spacer(minLength: 0)
-                Image(systemName: "arrow.up.right").font(.headline)
+                .buttonStyle(.plain)
             }
-            .padding(17)
         }
-        .buttonStyle(.plain)
         .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 28))
     }
 }

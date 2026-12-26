@@ -179,7 +179,6 @@ final class DemoSession {
             if oldValue == .approval && sheet != .approval { clearApproval() }
         }
     }
-    var islandExpanded = false
     var expiresAt: Date?
     var now = Date()
     var approvedPhotoIDs: Set<Int> = []
@@ -242,7 +241,6 @@ final class DemoSession {
             synchronizeAuthority()
             append("Access granted", detail: "\(draft.scope.summary). \(workTotal) exact items. Issued by this device’s local ASP authority.", symbol: "checkmark.shield", at: date)
             sheet = nil
-            islandExpanded = false
         } catch { show(error) }
     }
 
@@ -283,7 +281,6 @@ final class DemoSession {
             now = date
             clearApproval()
             synchronizeAuthority()
-            islandExpanded = false
             append("Access revoked", detail: "The application authority revoked the Grant and discarded its credential.", symbol: "hand.raised", at: date)
             sheet = nil
         } catch { show(error) }
@@ -357,7 +354,6 @@ final class DemoSession {
             synchronizeAuthority()
             receipts = []
             clearApproval()
-            islandExpanded = false
             sheet = nil
             notice = nil
         } catch { show(error) }

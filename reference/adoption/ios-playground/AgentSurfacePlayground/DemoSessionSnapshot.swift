@@ -34,7 +34,6 @@ extension DemoSession {
         // Pending approvals and presentation state never survive a process restart.
         approvedPhotoIDs = []
         sheet = nil
-        islandExpanded = false
         refreshAuthorization(at: date)
     }
 

@@ -2,15 +2,15 @@ import XCTest
 
 @MainActor
 final class GrantJourneyTests: XCTestCase {
-    func testInAppActivityOverlaysPhotosInLightAppearance() {
-        checkInAppActivityOverlay(appearance: "Light")
+    func testOrganizingInPhotosAccessory() {
+        checkActivityBar(appearance: "Light", organize: true)
     }
 
-    func testInAppActivityOverlaysPhotosInDarkAppearance() {
-        checkInAppActivityOverlay(appearance: "Dark")
+    func testReviewingInPhotosAccessory() {
+        checkActivityBar(appearance: "Dark", organize: false)
     }
 
-    private func checkInAppActivityOverlay(appearance: String) {
+    private func checkActivityBar(appearance: String, organize: Bool) {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launchArguments = ["--reset-demo"]
@@ -23,40 +23,63 @@ final class GrantJourneyTests: XCTestCase {
         let originalPhoto = firstPhoto.frame
         let libraryBar = app.navigationBars["Library"]
         let originalTitle = libraryBar.staticTexts["Library"].frame
-        capture("50-overlay-\(appearance.lowercased())-before")
-        tap(app.buttons["photos.agentAccess"])
-        tap(app.buttons["preset.organize"])
+        let access = app.buttons["photos.agentAccess"]
+        let control = app.buttons["photos.pauseResume"]
+        tap(access)
+        if organize { tap(app.buttons["preset.organize"]) }
         tap(app.buttons["Continue"])
         tap(app.buttons["Allow Access"])
-        // Completion ends the native activity and exposes the real in-app fallback.
-        let island = app.buttons["agent.island"]
-        XCTAssertTrue(island.waitForExistence(timeout: 45))
+
+        XCTAssertTrue(control.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["home.agentAccess"].isHittable)
+        XCTAssertTrue(access.label.contains(organize ? "Organizing photos" : "Reviewing photos"))
+        XCTAssertTrue(access.label.contains("of 24"))
         XCTAssertEqual(firstPhoto.frame.minY, originalPhoto.minY, accuracy: 1)
         XCTAssertEqual(libraryBar.staticTexts["Library"].frame.minY, originalTitle.minY, accuracy: 1)
-        XCTAssertTrue(app.buttons["photos.close"].isHittable)
-        capture("51-overlay-\(appearance.lowercased())-compact")
-        tap(island)
-        XCTAssertTrue(app.buttons["Activity"].waitForExistence(timeout: 3))
-        XCTAssertEqual(firstPhoto.frame.minY, originalPhoto.minY, accuracy: 1)
-        XCTAssertEqual(libraryBar.staticTexts["Library"].frame.minY, originalTitle.minY, accuracy: 1)
-        XCTAssertTrue(app.buttons["photos.close"].isHittable)
         XCTAssertTrue(app.buttons["photos.options"].isHittable)
-        capture("52-overlay-\(appearance.lowercased())-expanded")
-        tap(island)
-        let unscrolledPhoto = app.buttons["photo.9"].frame
-        // Start inside the grid, above the native bottom accessory/tab bar.
-        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7))
-            .press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35)))
-        capture("53-overlay-\(appearance.lowercased())-scrolled")
-        XCTAssertLessThan(app.buttons["photo.9"].frame.minY, unscrolledPhoto.minY - 100)
-        XCTAssertLessThan(libraryBar.staticTexts["Library"].frame.height, 30)
-        let scrolledPhoto = app.buttons["photo.12"].frame
-        tap(island)
-        XCTAssertEqual(app.buttons["photo.12"].frame.minY, scrolledPhoto.minY, accuracy: 1)
-        XCTAssertTrue(app.buttons["photos.close"].isHittable)
-        capture("54-overlay-\(appearance.lowercased())-scrolled-expanded")
+        XCTAssertLessThanOrEqual(access.frame.maxX, control.frame.minX)
+        XCTAssertGreaterThanOrEqual(control.frame.width, 44)
+        capture("50-bar-\(appearance.lowercased())-running")
+        tap(control)
+        XCTAssertEqual(control.label, "Resume Skydive")
+        XCTAssertTrue(access.label.contains("Paused"))
+        let paused = access.label
+        capture("51-bar-\(appearance.lowercased())-paused")
+        tap(app.tabBars.buttons["Collections"])
+        XCTAssertEqual(access.label, paused)
+        capture("58-bar-\(appearance.lowercased())-collections")
+        let album = app.buttons[organize ? "Skydive Picks" : "Vacation"].firstMatch
+        XCTAssertTrue(album.waitForExistence(timeout: 3))
+        if app.frame.height >= 900 && app.frame.width < 500 {
+            XCTAssertLessThan(album.frame.maxY, access.frame.minY)
+        }
+        tap(app.tabBars.buttons["Library"])
         tap(app.buttons["photos.close"])
         XCTAssertTrue(app.buttons["home.photos"].waitForExistence(timeout: 3))
+        XCTAssertEqual(app.buttons["home.agentAccess"].label, paused)
+        capture("52-bar-\(appearance.lowercased())-home")
+        let homeControl = app.buttons["home.pauseResume"]
+        tap(homeControl)
+        XCTAssertEqual(homeControl.label, "Pause Skydive")
+        tap(app.buttons["home.photos"])
+        XCTAssertTrue(libraryBar.waitForExistence(timeout: 3))
+        let unscrolledPhoto = app.buttons["photo.9"].frame
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7))
+            .press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35)))
+        XCTAssertLessThan(app.buttons["photo.9"].frame.minY, unscrolledPhoto.minY - 100)
+        XCTAssertTrue(libraryBar.staticTexts["Library"].isHittable)
+        let scrolledPhoto = app.buttons["photo.12"].frame
+        capture("53-bar-\(appearance.lowercased())-scrolled")
+        XCTAssertTrue(control.waitForNonExistence(timeout: 35))
+        XCTAssertTrue(access.label.contains(organize ? "Organized 24 photos" : "Reviewed 24 photos"))
+        XCTAssertEqual(app.buttons["photo.12"].frame.minY, scrolledPhoto.minY, accuracy: 1)
+        XCTAssertTrue(app.buttons["photos.close"].isHittable)
+        XCTAssertTrue(app.buttons["photos.options"].isHittable)
+        XCTAssertFalse(app.buttons["agent.island"].exists)
+        capture("54-bar-\(appearance.lowercased())-completed")
+        tap(access)
+        XCTAssertTrue(app.navigationBars["Agent Access"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.staticTexts["All done"].exists)
     }
 
     func testExecutingASPGrantAndReceiptInspector() {
@@ -114,6 +137,7 @@ final class GrantJourneyTests: XCTestCase {
         app.launch()
         capture("01-home")
         tap(app.buttons["home.photos"])
+        XCTAssertTrue(app.navigationBars["Library"].waitForExistence(timeout: 3))
         capture("02-photos")
         tap(app.buttons["photos.agentAccess"])
         tap(app.buttons["preset.organize"])
@@ -145,7 +169,7 @@ final class GrantJourneyTests: XCTestCase {
         tap(app.buttons["photos.agentAccess"])
         tap(app.buttons["Pause Agent"])
         XCTAssertTrue(app.staticTexts["Agent paused"].firstMatch.exists)
-        capture("06-island-paused")
+        capture("06-access-paused")
         let progress = app.progressIndicators["activity.progress"]
         let pausedValue = progress.value as? String
         tap(app.buttons["Resume Agent"])
@@ -167,7 +191,9 @@ final class GrantJourneyTests: XCTestCase {
         tap(app.buttons["activity.revoke"])
         let confirmation = app.buttons.matching(NSPredicate(format: "label == %@ AND identifier != %@", "Revoke Access", "activity.revoke")).firstMatch
         tap(confirmation)
-        XCTAssertTrue(app.buttons["agent.island"].waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["photos.agentAccess"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["photos.agentAccess"].label.contains("Let Skydive"))
+        XCTAssertFalse(app.buttons["photos.pauseResume"].exists)
         XCTAssertTrue(app.staticTexts["24 items"].firstMatch.exists)
         capture("10-revoked")
         tap(app.buttons["photos.options"])
@@ -240,7 +266,7 @@ final class GrantJourneyTests: XCTestCase {
         XCTAssertTrue(primary.waitForNonExistence(timeout: 3))
         XCTAssertTrue(app.buttons["photos.agentAccess"].label.contains("Let Skydive"))
         capture("35-card-dismissed")
-        XCTAssertFalse(app.buttons["agent.island"].exists)
+        XCTAssertFalse(app.buttons["photos.pauseResume"].exists)
     }
 
     func testDarkAppearanceGrant() {
@@ -270,6 +296,10 @@ final class GrantJourneyTests: XCTestCase {
         tap(app.buttons["Continue"])
         tap(app.segmentedControls["permission.view"].buttons["Deny"])
         tap(app.buttons["Allow Access"])
+        XCTAssertTrue(app.buttons["photos.agentAccess"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["photos.agentAccess"].label.contains("View access required"))
+        XCTAssertFalse(app.buttons["photos.pauseResume"].exists)
+        capture("55-bar-view-required")
         tap(app.buttons["photos.agentAccess"])
         XCTAssertTrue(app.staticTexts["View access required"].firstMatch.exists)
         XCTAssertFalse(app.buttons["Resume"].exists)
@@ -286,11 +316,43 @@ final class GrantJourneyTests: XCTestCase {
         tap(app.buttons["home.photos"])
         let libraryBar = app.navigationBars["Library"]
         XCTAssertTrue(libraryBar.waitForExistence(timeout: 3))
-        XCTAssertGreaterThan(libraryBar.staticTexts["Library"].frame.height, 30)
         XCTAssertFalse(libraryBar.buttons["Back"].exists)
         capture("20-photos-large-title")
+        let initialTitle = libraryBar.staticTexts["Library"].firstMatch.frame
+        XCTAssertGreaterThan(initialTitle.width, 85)
+        XCTAssertLessThan(initialTitle.minX, 32)
+        XCTAssertLessThan(initialTitle.maxX, app.buttons["photos.options"].frame.minX)
+        XCTAssertTrue(app.buttons["photos.options"].frame.intersects(libraryBar.frame))
         tap(app.tabBars.buttons["Collections"])
         XCTAssertTrue(app.navigationBars["Collections"].waitForExistence(timeout: 3))
+        let collectionsTitle = app.navigationBars["Collections"].staticTexts["Collections"].firstMatch.frame
+        XCTAssertGreaterThan(collectionsTitle.width, 135)
+        XCTAssertEqual(collectionsTitle.minX, initialTitle.minX, accuracy: 1)
+        XCTAssertLessThan(collectionsTitle.maxX, app.buttons["photos.options"].frame.minX)
+        capture("56-collections")
+        tap(app.buttons["Favorites"])
+        XCTAssertTrue(app.navigationBars["Favorites"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["photo.0"].exists)
+        XCTAssertFalse(app.buttons["photo.1"].exists)
+        tap(app.navigationBars["Favorites"].buttons.element(boundBy: 0))
+        tap(app.tabBars.buttons["Search"])
+        let field = app.searchFields.firstMatch
+        tap(field)
+        field.typeText("Forest")
+        XCTAssertTrue(app.buttons["photo.4"].waitForExistence(timeout: 4))
+        XCTAssertFalse(app.buttons["photo.0"].exists)
+        capture("57-photo-search")
+        tap(app.buttons["photo.4"])
+        XCTAssertTrue(app.navigationBars["Forest walk"].waitForExistence(timeout: 3))
+        capture("59-photo-detail")
+        tap(app.navigationBars["Forest walk"].buttons["Close"])
+        XCTAssertTrue(app.navigationBars["Forest walk"].waitForNonExistence(timeout: 3))
+        tap(app.buttons["Close"])
+        tap(app.tabBars.buttons["Library"])
+        tap(app.buttons["photos.options"])
+        tap(app.buttons["Videos"])
+        XCTAssertTrue(app.buttons["photo.30"].waitForExistence(timeout: 3))
+        XCTAssertFalse(app.buttons["photo.0"].exists)
         tap(app.buttons["photos.close"])
         XCTAssertTrue(app.buttons["home.photos"].waitForExistence(timeout: 3))
         capture("21-home-after-photos")
@@ -302,7 +364,7 @@ final class GrantJourneyTests: XCTestCase {
         tap(app.buttons["photos.close"])
         tap(app.buttons["home.photos"])
         XCTAssertTrue(libraryBar.waitForExistence(timeout: 3))
-        XCTAssertGreaterThan(libraryBar.staticTexts["Library"].frame.height, 30)
+        XCTAssertEqual(libraryBar.staticTexts["Library"].firstMatch.frame.height, initialTitle.height, accuracy: 1)
         tap(app.buttons["photos.close"])
         XCTAssertTrue(app.buttons["home.photos"].waitForExistence(timeout: 3))
     }

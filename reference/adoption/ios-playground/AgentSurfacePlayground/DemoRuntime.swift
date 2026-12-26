@@ -169,7 +169,6 @@ final class DemoRuntime {
                 activityID = activity.id
                 lastContent = state
                 session.usesNativeActivity = true
-                session.islandExpanded = false
                 session.liveActivityMessage = "On"
                 logger.info("Started Live Activity for grant \(self.session.grantID)")
             } catch {

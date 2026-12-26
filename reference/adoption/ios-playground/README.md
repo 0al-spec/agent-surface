@@ -74,8 +74,10 @@ build; the example paths above are placeholders, not permission to bypass them.
 
 ## Try the complete journey
 
-1. Tap **Photos** on the simulated home screen. Open individual photos or
-   switch to Collections to explore the bundled library. Use **×** to return home.
+1. Tap **Photos** on the simulated home screen. Filter **Library**, explore
+   **Memories**, **Pinned** and **Albums** in **Collections**, or tap the
+   magnifier to search the bundled photos by title or album. Use **×**
+   in the top toolbar to return home.
 2. Tap **Let Skydive help with Photos** above the tab bar.
 3. Select **Organize**, choose a duration, and Continue. This preset allows
    viewing and album organization, denies editing/sharing, and asks before moving photos to Trash.
@@ -84,10 +86,11 @@ build; the example paths above are placeholders, not permission to bypass them.
    **Allow Access**. **Don't Allow** or a downward swipe dismisses the card
    without applying changes. **Back** in the footer returns to the previous step
    and discards unapplied scope edits.
-5. Leave the app or lock the phone to see the native Live Activity. Touch and
-   hold the Dynamic Island to expand it. Pause/resume there, or tap Access to
-   return to the same Grant. The in-app capsule remains a fallback when Live
-   Activities are unavailable, disabled or dismissed.
+5. Watch the task and photo count above the Photos tabs. Tap the progress ring
+   to pause or resume, or tap **Skydive** to open **Agent Access**. Close Photos
+   to see the same controls in the simulated home dock. Leave the playground
+   or lock the phone to see the native Live Activity. Touch and hold the
+   Dynamic Island to expand it. Tap **Access** to return to the same Grant.
 6. In **Agent Access**, choose **Review Duplicates**. Review the exact selected
    photos, then approve or decline. Approval moves only those demo items to Recently Deleted;
    the activity history records the result. Read Only denies this action.
@@ -131,11 +134,12 @@ If the user dismisses an activity, the app does not continually recreate it;
 Agent Access offers **Show Live Activity** to retry. Disabled system permission
 and request failures leave the in-app controls usable.
 
-The in-app fallback floats over screen content below native navigation. Showing
-or expanding it does not reserve space, move the photo grid or hide the toolbar.
-Its adaptive raised surface, subtle outline and shadow are separate from the
-Photos canvas in both appearances. Scrolling and controls outside the card
-remain available.
+The Photos tab-bar accessory and home dock read the same task state as the
+native Live Activity, independent of ActivityKit availability. When viewing
+requires permission, they show the access requirement without a resume button.
+Completion replaces the controls with the number of photos reviewed or
+organized. The Grant can still be inspected or revoked from **Agent Access**.
+The app leaves the status bar and Dynamic Island to iOS.
 
 The short local task requests finite iOS background execution time. If iOS ends
 that time, the task pauses and the last saved progress is preserved. A stale
@@ -155,6 +159,8 @@ atomic effect persistence, canonical hashes, linked receipt verification and
 fail-closed restoration. UI scenarios exercise the complete consent / work /
 approval / revoke / recovery journey, native Live Activities, the protocol
 inspector, a real scope denial and preservation of the same Grant on relaunch.
+They also check foreground progress, pause and resume across the Photos tabs
+and home dock, stable grid positions, collection navigation and photo search.
 The independent Python checker also verifies a Swift-generated export.
 
 These checks exercise the selected local contracts. They do not establish
