@@ -73,3 +73,30 @@ A simulator recording was inspected around the forward and return transitions:
 the shell resizes without a horizontal push, and the shared footer stays visible.
 The local `card-transition.mp4` excerpt shows these interactions at normal speed.
 The state-model implementation is unchanged from the 9-test Resume follow-up.
+
+## Standalone app presentations
+
+`photos-final.xcresult`: all 5 UI tests passed on an iPhone Air simulator
+running iOS 27.0. Photos and Settings now have separate full-screen
+presentations. Photos uses a native Large Title and a trailing close button;
+the home screen no longer shares or scales a navigation stack. Its wallpaper
+fills the outer container, and its three app icons align with the leading edge
+of the widgets.
+
+The new scenario verifies the large native title, absence of a root Back button,
+tab switching, close/reopen and launching the Grant directly from Skydive.
+The full journey also closes Photos with an active grant, checks activity on the
+home screen, reopens Photos and verifies that Resume advances progress. Session
+sheets belong to the foreground presentation. The activity capsule has its own
+layout space above navigation, avoiding overlap with the navigation bar.
+
+Final screenshots and a simulator recording were captured. Earlier shared-simulator
+runs were interrupted by other apps; a separate simulator also required restart
+after a runtime data-migration failure. The successful final run used the separate
+Agent Surface QA device. Those interrupted runs are not counted as passing checks.
+The model code remains unchanged; its 9-test result is recorded above.
+
+`photos-final-device.log`: signed physical-device build passed with the Egor
+Merkushev team. Installation on the physical Air succeeded. The launch request
+was rejected because the device was locked; this revision has not been visually
+verified on the physical screen.

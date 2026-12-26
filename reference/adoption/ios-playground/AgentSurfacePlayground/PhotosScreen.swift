@@ -2,6 +2,7 @@ import SwiftUI
 
 struct PhotosScreen: View {
     let session: DemoSession
+    @Environment(\.dismiss) private var dismiss
     @State private var selectedTab = 0
     @State private var selectedPhoto: DemoPhoto?
 
@@ -17,8 +18,8 @@ struct PhotosScreen: View {
         .tabViewBottomAccessory {
             AgentAccessory(session: session)
         }
-        .navigationTitle(selectedTab == 0 ? "Photos" : "Collections")
-        .navigationBarTitleDisplayMode(.inline)
+        .navigationTitle(selectedTab == 0 ? "Library" : "Collections")
+        .navigationBarTitleDisplayMode(.large)
         .toolbar(session.isAuthorized && session.islandExpanded ? .hidden : .visible, for: .navigationBar)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
@@ -32,6 +33,12 @@ struct PhotosScreen: View {
                 } label: { Image(systemName: "ellipsis") }
                 .accessibilityLabel("Photos options")
                 .accessibilityIdentifier("photos.options")
+            }
+            ToolbarSpacer(.fixed, placement: .topBarTrailing)
+            ToolbarItem(placement: .topBarTrailing) {
+                Button("Close Photos", systemImage: "xmark", role: .cancel) { dismiss() }
+                    .labelStyle(.iconOnly)
+                    .accessibilityIdentifier("photos.close")
             }
         }
         .sheet(item: $selectedPhoto) { photo in
@@ -65,24 +72,20 @@ struct LibraryHeading: View {
     let count: Int
     @Binding var filter: String
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .firstTextBaseline) {
-                Text("Library").font(.largeTitle.bold())
-                Spacer()
-                Text("\(count) items").font(.subheadline).foregroundStyle(.secondary)
-            }
-            HStack {
-                Text("Little moments, kept forever.").font(.subheadline).foregroundStyle(.secondary)
-                Spacer(minLength: 0)
-                Menu {
-                    Picker("Library filter", selection: $filter) {
-                        Text("All").tag("All")
-                        Text("Favorites").tag("Favorites")
-                    }
-                } label: {
-                    Image(systemName: filter == "Favorites" ? "heart.fill" : "line.3.horizontal.decrease")
-                }.buttonStyle(.glass).accessibilityLabel("Filter library")
-            }
+        HStack {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Little moments, kept forever.").font(.subheadline)
+                Text("\(count) items").font(.footnote)
+            }.foregroundStyle(.secondary)
+            Spacer(minLength: 0)
+            Menu {
+                Picker("Library filter", selection: $filter) {
+                    Text("All").tag("All")
+                    Text("Favorites").tag("Favorites")
+                }
+            } label: {
+                Image(systemName: filter == "Favorites" ? "heart.fill" : "line.3.horizontal.decrease")
+            }.buttonStyle(.glass).accessibilityLabel("Filter library")
         }
     }
 }
@@ -134,7 +137,7 @@ struct PhotoCollections: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
-                Text("Your albums").font(.largeTitle.bold())
+                Text("Your albums").font(.title2.bold())
                 HStack {
                     Button { session.sheet = .trash } label: {
                         Label("Recently Deleted (\(session.recentlyDeleted.count))", systemImage: "trash")

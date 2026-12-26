@@ -16,7 +16,12 @@ network requests. Its sample library is bundled and all mutable state is in memo
 
 Open `AgentSurfacePlayground.xcodeproj`, select the `AgentSurfacePlayground`
 scheme and an iPhone simulator, then Run. Requires Xcode with the iOS 26 SDK or
-newer. The Grant uses one persistent material card: its passport, close/back controls
+newer. Photos and Settings open in full-screen presentations with their own navigation
+stacks, native Large Titles and close buttons in the trailing toolbar. Closing returns
+to the home screen without scaling the wallpaper. Agent access and progress
+are shared across both presentations.
+
+The Grant uses one persistent material card: its passport, close/back controls
 and footer stay in a shared shell while the central content crossfades between
 overview, permissions and scope. The card expands for detail and contracts on
 return, without a navigation push. Back from scope discards unapplied filters;
@@ -56,7 +61,7 @@ build; the example paths above are placeholders, not permission to bypass them.
 ## Try the complete journey
 
 1. Tap **Photos** on the simulated home screen. Open individual photos or
-   switch to Collections to explore the bundled library.
+   switch to Collections to explore the bundled library. Use **×** to return home.
 2. Tap **Let Skydive help with Photos** above the tab bar.
 3. Select **Organize**, choose a duration, and Continue. This preset allows
    viewing and album organization, denies editing/sharing, and asks before moving photos to Trash.

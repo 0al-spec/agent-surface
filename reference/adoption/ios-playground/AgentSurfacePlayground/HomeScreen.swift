@@ -1,67 +1,59 @@
 import SwiftUI
 
 struct HomeScreen: View {
-    let session: DemoSession
-    @Binding var path: [DemoDestination]
-    let namespace: Namespace.ID
+    let openPhotos: () -> Void
+    let openAgent: () -> Void
+    let openSettings: () -> Void
 
     var body: some View {
-        GeometryReader { geometry in
-            ZStack {
-                VStack(spacing: 28) {
-                    HomeGreeting()
-                        .padding(.top, 26)
-                    HomeWidgets()
-                    HStack(alignment: .top, spacing: 34) {
-                        Button { path.append(.photos) } label: {
-                            HomeAppLabel(title: "Photos") { PhotosIcon() }
-                        }
-                        .matchedTransitionSource(id: "photos", in: namespace)
-                        .accessibilityIdentifier("home.photos")
-                        Button {
-                            path.append(.photos)
-                            session.sheet = session.isAuthorized ? .activity : .grant
-                        } label: {
-                            HomeAppLabel(title: "Skydive") { AgentMark(size: 62) }
-                        }
-                        .accessibilityIdentifier("home.skydive")
-                        Button { path.append(.settings) } label: {
-                            HomeAppLabel(title: "Settings") {
-                                Image(systemName: "gearshape.fill")
-                                    .font(.system(size: 39, weight: .regular))
-                                    .foregroundStyle(.white)
-                                    .frame(width: 62, height: 62)
-                                    .background(.gray.gradient, in: .rect(cornerRadius: 15))
-                            }
-                        }
-                        .matchedTransitionSource(id: "settings", in: namespace)
-                        .accessibilityIdentifier("home.settings")
-                    }
-                    .buttonStyle(.plain)
-                    Spacer(minLength: 18)
-                    Text("Agent Surface · Interactive concept")
-                        .font(.caption).foregroundStyle(.white.opacity(0.75))
-                    HomeDock {
-                        path.append(.photos)
-                        session.sheet = session.isAuthorized ? .activity : .grant
+        VStack(spacing: 28) {
+            HomeGreeting()
+                .padding(.top, 26)
+            HomeWidgets()
+            HStack(alignment: .top, spacing: 34) {
+                Button(action: openPhotos) {
+                    HomeAppLabel(title: "Photos") { PhotosIcon() }
+                }
+                .accessibilityIdentifier("home.photos")
+                Button(action: openAgent) {
+                    HomeAppLabel(title: "Skydive") { AgentMark(size: 62) }
+                }
+                .accessibilityIdentifier("home.skydive")
+                Button(action: openSettings) {
+                    HomeAppLabel(title: "Settings") {
+                        Image(systemName: "gearshape.fill")
+                            .font(.system(size: 39, weight: .regular))
+                            .foregroundStyle(.white)
+                            .frame(width: 62, height: 62)
+                            .background(.gray.gradient, in: .rect(cornerRadius: 15))
                     }
                 }
-                .padding(.horizontal, 26)
-                .padding(.bottom, 18)
-                .frame(maxWidth: 520)
-                .frame(maxWidth: .infinity)
-            }.frame(width: geometry.size.width, height: geometry.size.height)
-                .background {
-                    Image("Travel2")
-                        .resizable().scaledToFill()
-                        .frame(width: geometry.size.width,
-                               height: geometry.size.height + geometry.safeAreaInsets.top + geometry.safeAreaInsets.bottom)
-                        .overlay(.black.opacity(0.28))
-                        .clipped()
-                        .offset(y: (geometry.safeAreaInsets.bottom - geometry.safeAreaInsets.top) / 2)
-                }
+                .accessibilityIdentifier("home.settings")
+            }
+            .buttonStyle(.plain)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            Spacer(minLength: 18)
+            Text("Agent Surface · Interactive concept")
+                .font(.caption).foregroundStyle(.white.opacity(0.75))
+            HomeDock(action: openAgent)
         }
-        .toolbar(.hidden, for: .navigationBar)
+        .padding(.horizontal, 26)
+        .padding(.bottom, 18)
+        .frame(maxWidth: 520)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+}
+
+struct HomeWallpaper: View {
+    var body: some View {
+        GeometryReader { geometry in
+            Image("Travel2")
+                .resizable().scaledToFill()
+                .frame(width: geometry.size.width, height: geometry.size.height)
+                .overlay(.black.opacity(0.28))
+                .clipped()
+        }
+        .ignoresSafeArea()
     }
 }
 

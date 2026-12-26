@@ -12,38 +12,76 @@ struct AgentSurfacePlaygroundApp: App {
     }
 }
 
-enum DemoDestination: String, Hashable { case photos, settings }
+enum PhotosLaunch: String, Identifiable {
+    case library, agent
+    var id: String { rawValue }
+}
 
 struct DemoShell: View {
     @Bindable var session: DemoSession
     @Environment(\.scenePhase) private var scenePhase
-    @State private var path: [DemoDestination] = []
-    @Namespace private var launchNamespace
+    @State private var photosLaunch: PhotosLaunch?
+    @State private var settingsPresented = false
 
     var body: some View {
-        NavigationStack(path: $path) {
-            HomeScreen(session: session, path: $path, namespace: launchNamespace)
-                .navigationDestination(for: DemoDestination.self) { destination in
-                    switch destination {
-                    case .photos:
-                        PhotosScreen(session: session)
-                            .navigationTransition(.zoom(sourceID: "photos", in: launchNamespace))
-                    case .settings:
-                        DemoSettings(session: session)
-                            .navigationTransition(.zoom(sourceID: "settings", in: launchNamespace))
-                    }
+        HomeScreen(openPhotos: { photosLaunch = .library },
+                   openAgent: { photosLaunch = .agent },
+                   openSettings: { settingsPresented = true })
+        .modifier(DemoPresentation(session: session, isActive: photosLaunch == nil && !settingsPresented))
+        .background { HomeWallpaper() }
+        .fullScreenCover(item: $photosLaunch) { launch in
+            NavigationStack {
+                PhotosScreen(session: session)
+            }
+            .modifier(DemoPresentation(session: session))
+            .task {
+                if launch == .agent {
+                    session.sheet = session.isAuthorized ? .activity : .grant
                 }
+            }
         }
-        .safeAreaInset(edge: .top, spacing: 0) {
-            if session.isAuthorized {
+        .fullScreenCover(isPresented: $settingsPresented) {
+            NavigationStack {
+                DemoSettings(session: session)
+                    .toolbar {
+                        ToolbarItem(placement: .topBarTrailing) { SheetCloseButton() }
+                    }
+            }
+            .modifier(DemoPresentation(session: session))
+        }
+        .task(id: scenePhase) {
+            guard scenePhase == .active else { return }
+            while !Task.isCancelled {
+                do { try await Task.sleep(for: .seconds(1)) } catch { return }
+                session.tick()
+            }
+        }
+    }
+}
+
+/// Only the foreground app presents session sheets and alerts.
+struct DemoPresentation: ViewModifier {
+    @Bindable var session: DemoSession
+    var isActive = true
+
+    private var presentedSheet: Binding<DemoSheet?> {
+        Binding(get: { isActive ? session.sheet : nil }, set: {
+            if isActive { session.sheet = $0 }
+        })
+    }
+
+    func body(content: Content) -> some View {
+        VStack(spacing: 0) {
+            if isActive && session.isAuthorized {
                 AgentIsland(session: session)
                     .padding(.horizontal, 16)
                     .padding(.top, 4)
                     .padding(.bottom, 8)
                     .transition(.move(edge: .top).combined(with: .opacity))
             }
+            content
         }
-        .sheet(item: $session.sheet) { sheet in
+        .sheet(item: presentedSheet) { sheet in
             switch sheet {
             case .grant: GrantFlow(session: session)
             case .activity: ActivitySheet(session: session)
@@ -53,17 +91,12 @@ struct DemoShell: View {
             case .trash: RecentlyDeletedSheet(session: session)
             }
         }
-        .alert("Photos", isPresented: Binding(get: { session.notice != nil }, set: { if !$0 { session.notice = nil } })) {
+        .alert("Photos", isPresented: Binding(get: { isActive && session.notice != nil }, set: {
+            if isActive && !$0 { session.notice = nil }
+        })) {
             Button("OK", role: .cancel) { session.notice = nil }
         } message: {
             Text(session.notice ?? "")
-        }
-        .task(id: scenePhase) {
-            guard scenePhase == .active else { return }
-            while !Task.isCancelled {
-                do { try await Task.sleep(for: .seconds(1)) } catch { return }
-                session.tick()
-            }
         }
     }
 }

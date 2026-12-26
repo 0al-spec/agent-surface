@@ -32,6 +32,11 @@ final class GrantJourneyTests: XCTestCase {
         tap(app.buttons["Today"])
         tap(app.buttons["Apply Scope"])
         tap(app.buttons["Allow Access"])
+        tap(app.buttons["photos.close"])
+        XCTAssertTrue(app.buttons["home.photos"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["agent.island"].exists)
+        capture("22-home-with-agent")
+        tap(app.buttons["home.photos"])
         tap(app.buttons["agent.island"])
         tap(app.buttons["Pause"])
         XCTAssertTrue(app.staticTexts["Agent paused"].firstMatch.exists)
@@ -121,6 +126,7 @@ final class GrantJourneyTests: XCTestCase {
         capture("11-dark-settings")
         app.navigationBars.buttons.element(boundBy: 0).tap()
         tap(app.buttons["home.photos"])
+        capture("23-dark-photos")
         tap(app.buttons["photos.agentAccess"])
         XCTAssertTrue(app.buttons["preset.readOnly"].exists)
         capture("12-dark-grant")
@@ -143,11 +149,42 @@ final class GrantJourneyTests: XCTestCase {
         XCTAssertTrue(app.buttons["Continue"].waitForExistence(timeout: 3))
     }
 
+    func testPhotosOpensAndClosesIndependently() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launch()
+        tap(app.buttons["home.photos"])
+        let libraryBar = app.navigationBars["Library"]
+        XCTAssertTrue(libraryBar.waitForExistence(timeout: 3))
+        XCTAssertGreaterThan(libraryBar.staticTexts["Library"].frame.height, 30)
+        XCTAssertFalse(libraryBar.buttons["Back"].exists)
+        capture("20-photos-large-title")
+        tap(app.tabBars.buttons["Collections"])
+        XCTAssertTrue(app.navigationBars["Collections"].waitForExistence(timeout: 3))
+        tap(app.buttons["photos.close"])
+        XCTAssertTrue(app.buttons["home.photos"].waitForExistence(timeout: 3))
+        capture("21-home-after-photos")
+
+        tap(app.buttons["home.skydive"])
+        XCTAssertTrue(app.buttons["grant.primary"].waitForExistence(timeout: 5))
+        tap(app.buttons["grant.close"])
+        XCTAssertTrue(libraryBar.waitForExistence(timeout: 3))
+        tap(app.buttons["photos.close"])
+        tap(app.buttons["home.photos"])
+        XCTAssertTrue(libraryBar.waitForExistence(timeout: 3))
+        XCTAssertGreaterThan(libraryBar.staticTexts["Library"].frame.height, 30)
+        tap(app.buttons["photos.close"])
+        XCTAssertTrue(app.buttons["home.photos"].waitForExistence(timeout: 3))
+    }
+
     private func tap(_ element: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
-        XCTAssertTrue(element.waitForExistence(timeout: 5), "Missing element: \(element)", file: file, line: line)
-        let ready = XCTNSPredicateExpectation(predicate: NSPredicate(format: "hittable == true"), object: element)
-        XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 8), .completed,
-                       "Element is not hittable: \(element)", file: file, line: line)
+        XCTAssertTrue(element.exists || element.waitForExistence(timeout: 5),
+                      "Missing element: \(element)", file: file, line: line)
+        if !element.isHittable {
+            let ready = XCTNSPredicateExpectation(predicate: NSPredicate(format: "hittable == true"), object: element)
+            XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 8), .completed,
+                           "Element is not hittable: \(element)", file: file, line: line)
+        }
         element.tap()
     }
 
