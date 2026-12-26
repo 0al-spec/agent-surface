@@ -281,6 +281,104 @@ struct ASPExecutionTests {
         #expect(system.state.photos == DemoPhoto.samples)
     }
 
+    @Test func manualSelectionBindsConsentAndBothAuthorizationChecks() throws {
+        let store = ASPMemoryStore()
+        let system = ASPSystem(storage: store)
+        var draft = GrantDraft.todaysOrganization
+        draft.scope.setIncluded(false, ids: [0])
+        draft.scope.date = .lastHour
+        #expect(DemoPhoto.samples.filter(draft.scope.contains).count == 7)
+        draft.scope.date = .today
+        let consent = try system.prepareConsent(draft, at: start)
+        #expect(consent.photoIDs == Array(1..<24))
+        try system.issue(consentID: consent.id, ownerApproved: true, at: start)
+        let grant = try #require(system.active)
+        #expect(grant.document["constraints"]?[ASPContract.localProfile]?["photo_ids"] == .ids(consent.photoIDs))
+        let blocked = try system.makeInvocation(action: .organize, photoIDs: [0, 1])
+        #expect(try system.perform(blocked, at: start).denial == "resource_out_of_scope")
+        let receipt = try parent(for: blocked, in: system)
+        let request = blocked.request(parent: receipt["receipt_hash"]?.string)
+        let credential = try #require(system.state.runtimeCredential)
+        #expect(throws: ASPFailure("resource_out_of_scope")) {
+            try system.execute(blocked, request: request, credential: credential, runtimeReceipt: receipt, at: start)
+        }
+        #expect(system.state.organizedIDs.isEmpty)
+        let restarted = ASPSystem(storage: store)
+        try restarted.pause(false, at: start)
+        #expect(restarted.active?.draft.scope.excludedIDs == [0])
+        #expect(restarted.active?.photoIDs == consent.photoIDs)
+        draft.scope.setIncluded(false, ids: Set(1..<24))
+        let empty = try restarted.prepareConsent(draft, at: start)
+        #expect(throws: ASPFailure("empty_photo_scope")) {
+            try restarted.issue(consentID: empty.id, ownerApproved: true, at: start)
+        }
+        #expect(restarted.active?.id == grant.id)
+    }
+
+    @Test func albumUndoPreservesPriorAndSubsequentAdditionsAndOriginalReceipts() throws {
+        let store = ASPMemoryStore()
+        let system = try issued(store: store)
+        let original = try system.makeInvocation(action: .organize, photoIDs: [1])
+        _ = try system.perform(original, at: start)
+        let consent = try system.prepareConsent(.todaysOrganization, at: start)
+        try system.issue(consentID: consent.id, ownerApproved: true, at: start)
+        let request = try system.makeInvocation(action: .organize, photoIDs: [1, 2, 3])
+        let result = try system.perform(request, at: start)
+        let preview = try #require(system.state.pendingChanges.first)
+        #expect(preview.photoIDs == [2, 3])
+        let later = try system.makeInvocation(action: .organize, photoIDs: [4])
+        _ = try system.perform(later, at: start)
+        let before = system.state
+        store.failWrites = true
+        #expect(throws: ASPFailure("storage_unavailable")) { try system.undoByOwner(preview) }
+        #expect(system.state == before)
+        store.failWrites = false
+        try system.undoByOwner(preview)
+        #expect(system.state.organizedIDs == [1, 4])
+        #expect(system.state.pendingChanges.first?.photoIDs == [4])
+        #expect(system.active == before.grant)
+        #expect(try system.perform(request, at: start) == result)
+        #expect(system.state.organizedIDs == [1, 4])
+        #expect(system.exchanges == before.exchanges)
+        #expect(throws: ASPFailure("change_unavailable")) { try system.undoByOwner(preview) }
+        try system.revoke()
+        let reloaded = ASPSystem(storage: store)
+        let remaining = try #require(reloaded.state.pendingChanges.first)
+        try reloaded.undoByOwner(remaining)
+        #expect(reloaded.state.organizedIDs == [1])
+        #expect(reloaded.active?.revoked == true)
+        #expect(reloaded.exchanges == before.exchanges)
+    }
+
+    @Test func undoTrashOnlyRestoresRemainderOfExactMove() throws {
+        let system = try issued()
+        let first = try system.prepareApproval(action: .delete, photoIDs: [1, 3], at: start)
+        _ = try system.confirmApproval(first.id, at: start)
+        let preview = try #require(system.state.pendingChanges.first)
+        try system.restoreByOwner([1])
+        let second = try system.prepareApproval(action: .delete, photoIDs: [1], at: start)
+        _ = try system.confirmApproval(second.id, at: start)
+        #expect(throws: ASPFailure("change_unavailable")) { try system.undoByOwner(preview) }
+        let remainder = try #require(system.state.pendingChanges.first { $0.id == preview.id })
+        #expect(remainder.photoIDs == [3])
+        try system.revoke()
+        try system.undoByOwner(remainder)
+        #expect(system.state.trash.map(\.id) == [1])
+        #expect(system.state.pendingChanges.count == 1)
+        #expect(system.exchanges.count == 2)
+    }
+
+    @Test func legacyStateDecodesWithoutExclusionsOrUndoHistory() throws {
+        let system = try issued()
+        let data = try JSONEncoder().encode(system.state)
+        let json = String(decoding: data, as: UTF8.self)
+        #expect(!json.contains("excludedIDs"))
+        #expect(!json.contains("\"changes\""))
+        let reloaded = try JSONDecoder().decode(ASPStoredState.self, from: data)
+        #expect(reloaded.grant?.draft.scope == PhotoScope())
+        #expect(reloaded.pendingChanges.isEmpty)
+    }
+
     @Test func dismissingApprovalDiscardsPendingAuthority() {
         let session = DemoSession()
         var draft = GrantDraft()

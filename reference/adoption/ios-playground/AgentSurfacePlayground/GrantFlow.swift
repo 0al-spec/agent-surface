@@ -1,84 +1,77 @@
 import SwiftUI
 
-private enum GrantStep { case overview, permissions, scope }
+private enum GrantStep { case overview, permissions, presets, scope }
 
 struct GrantFlow: View {
     let session: DemoSession
     @State private var draft: GrantDraft
     @State private var scopeDraft: PhotoScope
     @State private var step = GrantStep.overview
-    @State private var detent = PresentationDetent.height(600)
+    @State private var detent = PresentationDetent.height(520)
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     init(session: DemoSession, proposal: GrantDraft? = nil) {
         self.session = session
-        let initial = proposal ?? session.grant ?? GrantDraft()
+        let initial = proposal ?? (session.isAuthorized ? session.grant : nil) ?? GrantDraft()
         _draft = State(initialValue: initial)
         _scopeDraft = State(initialValue: initial.scope)
     }
 
     var body: some View {
+        let photos = session.matching(draft.scope)
         VStack(spacing: 0) {
-            PassportHeader(compact: true)
-                .padding(12)
-                .background(.quaternary.opacity(0.4), in: .rect(cornerRadius: 22))
-                .padding(.top, 24)
-                .padding(.horizontal, 22).padding(.bottom, 12)
-                .accessibilityIdentifier("grant.passport")
-            VStack(spacing: 6) {
-                Text(title).font(.title2.bold()).accessibilityAddTraits(.isHeader)
-                Text(subtitle).font(.subheadline).foregroundStyle(.secondary)
-                    .frame(minHeight: 36)
-            }
-            .multilineTextAlignment(.center)
-            .padding(.horizontal, 22).padding(.bottom, 12)
-            .contentTransition(.opacity)
-            ZStack(alignment: .top) {
-                ScrollView {
-                    stepContent
-                        .padding(.horizontal, 22).padding(.bottom, 16)
-                        .frame(maxWidth: .infinity, alignment: .topLeading)
+            ScrollView {
+                VStack(spacing: 18) {
+                    GrantHeading(step: step, draft: draft)
+                    switch step {
+                    case .overview:
+                        GrantSummary(draft: $draft, photos: photos) {
+                            scopeDraft = draft.scope
+                            go(to: .scope)
+                        } editPermissions: {
+                            go(to: .permissions)
+                        }
+                    case .permissions:
+                        PermissionEditor(draft: $draft) { go(to: .presets) }
+                    case .presets:
+                        PresetList(draft: $draft)
+                    case .scope:
+                        ScopeEditor(scope: $scopeDraft, photos: session.photos)
+                    }
                 }
-                .id(step)
-                .transition(.opacity)
+                .padding(.horizontal, 22).padding(.top, 28).padding(.bottom, 12)
+                .frame(maxWidth: .infinity)
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-            .clipped()
+            .scrollBounceBehavior(.basedOnSize)
+            .id(step)
+            .transition(.opacity)
             footer
         }
         .frame(maxWidth: 560).frame(maxWidth: .infinity)
-        .presentationDetents(dynamicTypeSize.isAccessibilitySize ? [.large] : [.height(600), .height(740)], selection: $detent)
+        .presentationDetents(dynamicTypeSize > .large ? [.large] : [.height(520), .height(580), .height(740)], selection: $detent)
         .presentationContentInteraction(.scrolls)
         .presentationBackground(.regularMaterial)
-        .presentationCornerRadius(38)
+        .presentationCornerRadius(42)
         .presentationDragIndicator(.visible)
         .onAppear { updateDetent() }
         .onChange(of: dynamicTypeSize) { updateDetent() }
     }
 
-    @ViewBuilder private var stepContent: some View {
-        switch step {
-        case .overview:
-            QuickGrant(draft: $draft)
-        case .permissions:
-            PermissionEditor(draft: $draft, count: session.matching(draft.scope).count) {
-                scopeDraft = draft.scope
-                go(to: .scope)
-            }
-        case .scope:
-            ScopeEditor(scope: $scopeDraft, photos: session.photos)
-        }
-    }
-
     private var footer: some View {
         VStack(spacing: 2) {
+            if step == .overview {
+                Label("On this device · No uploads in this demo", systemImage: "iphone")
+                    .font(.footnote).foregroundStyle(.secondary)
+                    .padding(.bottom, 12)
+                    .accessibilityIdentifier("grant.processing")
+            }
             PrimaryAction(title: primaryTitle, disabled: primaryDisabled, action: proceed)
                 .accessibilityIdentifier("grant.primary")
             HStack {
-                if step != .overview {
-                    Button(action: back) {
+                if step == .scope {
+                    Button { go(to: .overview) } label: {
                         Label("Back", systemImage: "chevron.left")
                             .frame(minHeight: 44).contentShape(Rectangle())
                     }
@@ -89,64 +82,44 @@ struct GrantFlow: View {
                     Text("Don't Allow").frame(minHeight: 44).contentShape(Rectangle())
                 }
                 .accessibilityIdentifier("grant.deny")
-                if step == .overview { Spacer(minLength: 12) }
+                if step != .scope { Spacer(minLength: 12) }
             }
             .font(.subheadline).foregroundStyle(.secondary)
             .buttonStyle(.plain)
         }
         .contentTransition(.opacity)
-        .padding(.horizontal, 22).padding(.top, 12).padding(.bottom, 12)
-        .frame(maxWidth: .infinity)
-        .background(.bar)
-    }
-
-    private var title: LocalizedStringResource {
-        switch step {
-        case .overview: "Allow access to Photos?"
-        case .permissions: "Permissions"
-        case .scope: "Photo Scope"
-        }
-    }
-
-    private var subtitle: LocalizedStringResource {
-        switch step {
-        case .overview: "Choose what Skydive can do on your behalf."
-        case .permissions: "Choose what requires your approval."
-        case .scope: "Choose which photos Skydive can access."
-        }
+        .padding(.horizontal, 22).padding(.top, 8).padding(.bottom, 6)
     }
 
     private var primaryTitle: LocalizedStringResource {
         switch step {
-        case .overview: "Continue"
-        case .permissions: "Allow Access"
-        case .scope: "Apply Scope"
+        case .overview:
+            let photos = session.matching(draft.scope)
+            if photos.contains(where: \.isVideo) {
+                return photos.count == 1 ? "Allow 1 Item" : "Allow \(photos.count) Items"
+            }
+            return photos.count == 1 ? "Allow 1 Photo" : "Allow \(photos.count) Photos"
+        case .permissions, .presets: return "Done"
+        case .scope: return "Apply Scope"
         }
     }
 
     private var primaryDisabled: Bool {
         switch step {
-        case .overview: false
-        case .permissions: session.matching(draft.scope).isEmpty || !PhotoAction.allCases.contains { draft[rule: $0] != .deny }
+        case .overview: session.matching(draft.scope).isEmpty || !PhotoAction.allCases.contains { draft[rule: $0] != .deny }
+        case .permissions, .presets: false
         case .scope: session.matching(scopeDraft).isEmpty
         }
     }
 
     private func proceed() {
         switch step {
-        case .overview: go(to: .permissions)
-        case .permissions: session.issue(draft)
+        case .overview: session.issue(draft)
+        case .permissions: go(to: .overview)
+        case .presets: go(to: .permissions)
         case .scope:
             draft.scope = scopeDraft
-            go(to: .permissions)
-        }
-    }
-
-    private func back() {
-        switch step {
-        case .overview: break
-        case .permissions: go(to: .overview)
-        case .scope: go(to: .permissions) // Discard unapplied scope edits.
+            go(to: .overview)
         }
     }
 
@@ -158,100 +131,226 @@ struct GrantFlow: View {
     }
 
     private func updateDetent() {
-        detent = dynamicTypeSize.isAccessibilitySize ? .large : .height(step == .overview ? 600 : 740)
-    }
-}
-
-struct QuickGrant: View {
-    @Binding var draft: GrantDraft
-
-    var body: some View {
-        VStack(spacing: 16) {
-            PresetGrid(draft: $draft)
-            VStack(alignment: .leading, spacing: 8) {
-                Text("Duration").font(.headline)
-                Picker("Duration", selection: $draft.duration) {
-                    ForEach(GrantDuration.allCases) { duration in Text(duration.title).tag(duration) }
-                }.pickerStyle(.segmented)
-            }
+        if dynamicTypeSize > .large { detent = .large; return }
+        switch step {
+        case .overview: detent = .height(draft.preset == .custom ? 580 : 520)
+        case .permissions, .presets: detent = .height(580)
+        case .scope: detent = .height(740)
         }
     }
 }
 
-struct PresetGrid: View {
-    @Binding var draft: GrantDraft
+private struct GrantHeading: View {
+    let step: GrantStep
+    let draft: GrantDraft
+
     var body: some View {
-        LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
-            ForEach(GrantPreset.allCases) { preset in
-                PresetButton(preset: preset, selected: draft.preset == preset) { draft.select(preset) }
+        VStack(spacing: 8) {
+            if step == .overview {
+                AgentMark(size: 68)
+                    .overlay(alignment: .bottomTrailing) {
+                        PhotosIcon(size: 30).shadow(color: .black.opacity(0.12), radius: 3, y: 1)
+                            .offset(x: 7, y: 4)
+                    }
+                    .padding(.bottom, 10)
+                    .accessibilityIdentifier("grant.passport")
             }
+            Text(title).font(.title2.bold()).accessibilityAddTraits(.isHeader)
+            Text(subtitle).font(.subheadline).foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
         }
+        .multilineTextAlignment(.center)
+    }
+
+    private var title: LocalizedStringResource {
+        switch step {
+        case .overview:
+            switch draft.preset {
+            case .organize: "Let Skydive organize photos?"
+            case .readOnly: "Let Skydive view photos?"
+            case .fullAccess: "Give Skydive full access?"
+            case .custom: "Allow Skydive access?"
+            }
+        case .permissions: "Permissions"
+        case .presets: "Choose a preset"
+        case .scope: "Photo Scope"
+        }
+    }
+
+    private var subtitle: LocalizedStringResource {
+        switch step {
+        case .overview:
+            switch draft.preset {
+            case .readOnly: return "Skydive can view the selection. Your photos and albums stay unchanged."
+            case .organize: return "Skydive can view photos and add them to Skydive Picks. It must ask before moving any to Trash."
+            case .fullAccess: return "Skydive can use all actions on this selection, including moving items to Trash without asking."
+            case .custom:
+                let allowed = names(for: .allow)
+                let asks = names(for: .ask)
+                if allowed.isEmpty && asks.isEmpty { return "Choose at least one action in Permissions." }
+                if allowed.isEmpty { return "Ask first · \(asks)" }
+                if asks.isEmpty { return "Allow · \(allowed)" }
+                return "Allow · \(allowed)\nAsk first · \(asks)"
+            }
+        case .permissions: return "Choose when Skydive needs your approval."
+        case .presets: return "Choose what Skydive can do with your selection."
+        case .scope: return "Skydive can access only the items you select."
+        }
+    }
+
+    private func names(for rule: AccessRule) -> String {
+        PhotoAction.allCases.filter { draft[rule: $0] == rule }
+            .map { String(localized: $0.title) }.formatted(.list(type: .and))
     }
 }
 
-struct PresetButton: View {
-    let preset: GrantPreset
-    let selected: Bool
-    let action: () -> Void
+private struct GrantSummary: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @Binding var draft: GrantDraft
+    let photos: [DemoPhoto]
+    let openScope: () -> Void
+    let editPermissions: () -> Void
+
     var body: some View {
-        Button(action: action) {
-            VStack(alignment: .leading, spacing: 8) {
-                HStack {
-                    Image(systemName: preset.symbol).font(.title3)
-                    Spacer()
-                    Image(systemName: "checkmark.circle.fill").font(.subheadline).opacity(selected ? 1 : 0)
+        GrantGroup {
+            Button(action: openScope) {
+                HStack(spacing: 12) {
+                    if photos.isEmpty {
+                        Image(systemName: "photo").frame(width: 36)
+                    } else {
+                        SelectionThumbnails(photos: photos)
+                    }
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(draft.scope.album == .all ? draft.scope.date.rawValue : draft.scope.summary)
+                            .font(.body.weight(.medium))
+                        Text(countLabel).font(.subheadline).foregroundStyle(.secondary)
+                    }
+                    Spacer(minLength: 0)
+                    DisclosureArrow()
                 }
-                .foregroundStyle(selected ? .blue : .secondary)
-                Text(preset.title).font(.headline).foregroundStyle(.primary)
-                Text(preset.detail).font(.caption).foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
+                .padding(.vertical, 8).contentShape(Rectangle())
             }
-            .frame(maxWidth: .infinity, minHeight: 68, alignment: .leading)
-            .padding(12)
-            .background(selected ? Color.blue.opacity(0.1) : Color.secondary.opacity(0.08), in: .rect(cornerRadius: 22))
-            .overlay { RoundedRectangle(cornerRadius: 22).strokeBorder(selected ? Color.blue : .clear, lineWidth: 2) }
-            .contentShape(.rect(cornerRadius: 22))
+            .accessibilityIdentifier("permissions.scope")
+            Divider()
+            Button(action: editPermissions) {
+                HStack {
+                    Text("Permissions")
+                    Spacer(minLength: 4)
+                    Text(draft.preset.title).foregroundStyle(draft.preset == .fullAccess ? Color.orange : .secondary)
+                    DisclosureArrow()
+                }
+                .frame(minHeight: 46).contentShape(Rectangle())
+            }
+            .accessibilityIdentifier("grant.permissions")
+            Divider()
+            LabeledContent("Duration") {
+                Picker("Duration", selection: $draft.duration) {
+                    Text("Session · up to 1 hr").tag(GrantDuration.session)
+                    Text("1 Hour").tag(GrantDuration.hour)
+                    Text("Until Midnight").tag(GrantDuration.today)
+                }
+                .labelsHidden().pickerStyle(.menu)
+                .fixedSize(horizontal: !typeSize.isAccessibilitySize, vertical: false)
+                .accessibilityIdentifier("grant.duration")
+            }
+            .frame(minHeight: 46)
         }
         .buttonStyle(.plain)
-        .accessibilityAddTraits(selected ? .isSelected : [])
-        .accessibilityIdentifier("preset.\(preset.rawValue)")
+    }
+
+    private var countLabel: LocalizedStringResource {
+        if photos.contains(where: \.isVideo) {
+            return photos.count == 1 ? "1 item selected" : "\(photos.count) items selected"
+        }
+        return photos.count == 1 ? "1 photo selected" : "\(photos.count) photos selected"
     }
 }
 
-struct PermissionEditor: View {
+struct SelectionThumbnails: View {
+    let photos: [DemoPhoto]
+
+    var body: some View {
+        let preview = Array(photos.prefix(3))
+        HStack(spacing: -20) {
+            ForEach(preview) { photo in
+                Image(photo.asset).resizable().scaledToFill()
+                    .frame(width: 34, height: 38)
+                    .clipShape(.rect(cornerRadius: 7))
+                    .overlay { RoundedRectangle(cornerRadius: 7).strokeBorder(.white.opacity(0.85), lineWidth: 1) }
+            }
+        }
+        .accessibilityHidden(true)
+    }
+}
+
+private struct DisclosureArrow: View {
+    var body: some View {
+        Image(systemName: "chevron.right").font(.footnote.bold()).foregroundStyle(.tertiary)
+    }
+}
+
+private struct PresetList: View {
     @Binding var draft: GrantDraft
-    let count: Int
-    let openScope: () -> Void
+
+    var body: some View {
+        GrantGroup {
+            ForEach(GrantPreset.allCases) { preset in
+                let elevated = preset == .fullAccess
+                Button {
+                    draft.select(preset)
+                } label: {
+                    HStack(spacing: 12) {
+                        Image(systemName: preset.symbol).font(.title3).frame(width: 26)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(preset.title).font(.body.weight(.medium))
+                            Text(preset.detail).font(.subheadline)
+                                .foregroundStyle(elevated ? Color.orange : .secondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        Spacer(minLength: 0)
+                        Image(systemName: "checkmark").font(.body.bold())
+                            .opacity(draft.preset == preset ? 1 : 0)
+                    }
+                    .padding(.vertical, 12)
+                    .foregroundStyle(elevated ? Color.orange : .primary)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(draft.preset == preset ? .isSelected : [])
+                .accessibilityIdentifier("preset.\(preset.rawValue)")
+                if preset != .custom { Divider().padding(.leading, 38) }
+            }
+        }
+    }
+}
+
+private struct PermissionEditor: View {
+    @Binding var draft: GrantDraft
+    let openPresets: () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             GrantGroup {
-                ForEach(PhotoAction.allCases) { action in
-                    PermissionRow(action: action, rule: $draft[rule: action])
-                        .frame(minHeight: 48).padding(.horizontal, 14)
-                    if action != PhotoAction.allCases.last { Divider().padding(.leading, 46) }
-                }
-            }
-            Text("Ask requires your confirmation. Photos can only move to Recently Deleted. Revoking stops access; local activity records remain until Reset Demo.")
-                .font(.footnote).foregroundStyle(.secondary).padding(.horizontal, 4)
-            GrantGroup {
-                Button(action: openScope) {
-                    HStack(spacing: 10) {
-                        Label("Photo Scope", systemImage: "photo.on.rectangle")
-                        Spacer(minLength: 4)
-                        Text("\(count) items").foregroundStyle(.secondary)
-                        Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.tertiary)
-                    }
-                    .font(.subheadline).frame(minHeight: 48).contentShape(Rectangle())
-                    .padding(.horizontal, 14)
+                Button(action: openPresets) {
+                    HStack {
+                        Text("Preset")
+                        Spacer()
+                        Text(draft.preset.title).foregroundStyle(draft.preset == .fullAccess ? Color.orange : .secondary)
+                        DisclosureArrow()
+                    }.frame(minHeight: 46).contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityIdentifier("permissions.scope")
-                Divider().padding(.leading, 14)
-                LabeledContent("Duration") { Text(draft.duration.title).foregroundStyle(.secondary) }
-                    .font(.subheadline).frame(minHeight: 44).padding(.horizontal, 14)
+                .accessibilityIdentifier("permissions.presets")
             }
-            Text(draft.scope.summary).font(.footnote).foregroundStyle(.secondary).padding(.horizontal, 4)
+            GrantGroup {
+                ForEach(PhotoAction.allCases) { action in
+                    PermissionRow(action: action, rule: $draft[rule: action])
+                        .frame(minHeight: 48)
+                    if action != .delete { Divider().padding(.leading, 34) }
+                }
+            }
+            Text("Ask requires your confirmation. Trash moves items to Recently Deleted. Photos records actions in Activity Log.")
+                .font(.footnote).foregroundStyle(.secondary).padding(.horizontal, 4)
         }
     }
 }
@@ -260,7 +359,7 @@ struct GrantGroup<Content: View>: View {
     @ViewBuilder let content: () -> Content
     var body: some View {
         VStack(spacing: 0, content: content)
-            .padding(.vertical, 4)
+            .padding(.vertical, 4).padding(.horizontal, 14)
             .background(.quaternary.opacity(0.4), in: .rect(cornerRadius: 22))
     }
 }
@@ -271,7 +370,7 @@ struct PermissionRow: View {
     @Binding var rule: AccessRule
     var body: some View {
         Group {
-            if dynamicTypeSize.isAccessibilitySize {
+            if dynamicTypeSize > .large {
                 VStack(alignment: .leading, spacing: 8) {
                     Label { Text(action.title) } icon: { Image(systemName: action.symbol) }
                     RulePicker(action: action, rule: $rule)
@@ -304,64 +403,84 @@ struct RulePicker: View {
     }
 }
 
-struct ScopeEditor: View {
+private struct ScopeEditor: View {
     @Binding var scope: PhotoScope
     let photos: [DemoPhoto]
 
     var body: some View {
-        let matches = photos.filter { scope.contains($0) }
-        VStack(alignment: .leading, spacing: 16) {
+        let candidates = photos.filter(scope.matchesFilters)
+        let count = candidates.filter(scope.contains).count
+        VStack(alignment: .leading, spacing: 14) {
             GrantGroup {
                 LabeledContent {
                     Picker("Album", selection: $scope.album) {
                         ForEach(ScopeAlbum.allCases) { Text($0.rawValue).tag($0) }
                     }.labelsHidden().pickerStyle(.menu)
                 } label: { Label("Album", systemImage: "folder") }
-                .frame(minHeight: 48).padding(.horizontal, 14)
-                Divider().padding(.leading, 46)
+                .frame(minHeight: 44)
+                Divider().padding(.leading, 34)
                 LabeledContent {
                     Picker("Date taken", selection: $scope.date) {
                         ForEach(ScopeDate.allCases) { Text($0.rawValue).tag($0) }
                     }.labelsHidden().pickerStyle(.menu).accessibilityIdentifier("scope.date")
                 } label: { Label("Date taken", systemImage: "calendar") }
-                .frame(minHeight: 48).padding(.horizontal, 14)
-                Divider().padding(.leading, 46)
+                .frame(minHeight: 44)
+                Divider().padding(.leading, 34)
                 LabeledContent {
                     Picker("Media type", selection: $scope.media) {
                         ForEach(ScopeMedia.allCases) { Text($0.rawValue).tag($0) }
                     }.labelsHidden().pickerStyle(.menu)
                 } label: { Label("Media type", systemImage: "photo") }
-                .frame(minHeight: 48).padding(.horizontal, 14)
-                Divider().padding(.leading, 46)
-                Group {
-                    if scope.favoritesOnly {
-                        Toggle("Favorites only", isOn: $scope.favoritesOnly)
-                    } else {
-                        Button("Add Favorites Filter", systemImage: "plus.circle") { scope.favoritesOnly = true }
-                    }
-                }
-                .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading).padding(.horizontal, 14)
+                .frame(minHeight: 44)
+                Divider().padding(.leading, 34)
+                Toggle(isOn: $scope.favoritesOnly) {
+                    Label("Favorites only", systemImage: "heart")
+                }.frame(minHeight: 44)
             }
-            GrantGroup { ScopePreview(photos: matches).padding(14) }
-            Text("Match all conditions.").font(.footnote).foregroundStyle(.secondary).padding(.horizontal, 4)
-        }
-    }
-}
-
-struct ScopePreview: View {
-    let photos: [DemoPhoto]
-    var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Text("\(photos.count) matching items").font(.title3.bold()).contentTransition(.numericText())
-            if photos.isEmpty {
-                Text("Try a different album or filter.").font(.subheadline).foregroundStyle(.secondary)
+            if candidates.isEmpty {
+                ContentUnavailableView("No matches", systemImage: "photo", description: Text("Try a different album or filter."))
             } else {
-                HStack(spacing: 5) {
-                    ForEach(Array(photos.prefix(4))) { photo in
-                        PhotoTile(photo: photo).clipShape(.rect(cornerRadius: 9))
+                VStack(spacing: 3) {
+                    HStack {
+                        Text("\(count) of \(candidates.count) selected").font(.headline)
+                            .contentTransition(.numericText())
+                        Spacer(minLength: 4)
+                        Button(count == candidates.count ? "Deselect All" : "Select All") {
+                            scope.setIncluded(count != candidates.count, ids: Set(candidates.map(\.id)))
+                        }
+                        .font(.subheadline)
+                        .frame(minHeight: 44)
+                        .accessibilityIdentifier("scope.toggleAll")
+                    }
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 78), spacing: 3)], spacing: 3) {
+                        ForEach(candidates) { photo in
+                            let included = scope.contains(photo)
+                            Button {
+                                scope.setIncluded(!included, ids: [photo.id])
+                            } label: {
+                                PhotoTile(photo: photo)
+                                    .opacity(included ? 1 : 0.4)
+                                    .clipShape(.rect(cornerRadius: 7))
+                                    .overlay(alignment: .topTrailing) {
+                                        Image(systemName: included ? "checkmark.circle.fill" : "circle")
+                                            .font(.title3.weight(.medium))
+                                            .symbolRenderingMode(.palette)
+                                            .foregroundStyle(.white, Color.blue)
+                                            .background(.black.opacity(0.2), in: .circle)
+                                            .shadow(radius: 2)
+                                            .padding(5)
+                                    }
+                                    .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel("\(photo.name), item \(photo.id + 1)")
+                            .accessibilityHint(included ? "Double-tap to exclude" : "Double-tap to include")
+                            .accessibilityAddTraits(included ? .isSelected : [])
+                            .accessibilityIdentifier("scope.item.\(photo.id)")
+                        }
                     }
                 }
             }
-        }.padding(.vertical, 5)
+        }
     }
 }

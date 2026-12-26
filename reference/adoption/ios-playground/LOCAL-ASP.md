@@ -49,11 +49,11 @@ guarantee still holds.
 
 ## Issuance and authority
 
-- **Allow Access** consumes a fresh host-owned consent record, binding the
+- **Allow N Photos** consumes a fresh host-owned consent record, binding the
   selected draft and exact current photo IDs. The record expires after 120
   seconds and is consumed once in the same durable transaction as issuance.
   Missing/negative consent, a changed matching set, an expired record, and an
-  empty action selection cannot issue authority. Failed storage writes do not
+  empty action or photo selection cannot issue authority. Failed storage writes do not
   consume consent or activate credentials.
 - Each issuance creates a new ID, canonical `grant_hash`, random 256-bit
   credential, local agent registration and session tuple. The Grant pins the
@@ -73,7 +73,9 @@ guarantee still holds.
   consent. Only exact bundled photo records and appearance can migrate.
 
 The `constraints[local-v1]` extension contains sorted unique `photo_ids` and
-`action_rules` keyed by exact action ID. IDs are a consent-time snapshot; new
+`action_rules` keyed by exact action ID. Photos removes individually excluded
+IDs from the filter results before issuing the Grant. The same exact list
+governs reads, album additions and approvals. IDs are a consent-time snapshot; new
 matching photos do not enter a Grant. Unknown IDs/actions/rules are not accepted
 by the typed local interface. A narrower policy may remove IDs/actions, change
 Allow to Ask or Deny, or Ask to Deny, and shorten expiry. This sample always
@@ -152,7 +154,15 @@ result's trace. A reused key with a different bound invocation is rejected. Gran
 precedence over replay. Records are bounded; reaching the ledger limit stops
 new work instead of dropping evidence silently.
 
-Owner Restore remains available after agent revocation. It is a host action,
+Photos records each new album membership and each move to Trash with its
+source exchange ID in the sealed transaction. The Activity Log groups album
+additions by Grant and keeps trash batches separate. An owner can preview
+and undo the remaining changes even after revocation or restart. A preview
+cannot undo later additions or another move of a restored photo. Undo
+preserves the original receipts, completed work and the Grant. Older stores
+without this bookkeeping still support manual recovery in Recently Deleted.
+
+Owner recovery is a host action,
 not delegated ASP recovery. Because no independently authorized `revert`
 companion is implemented, the surface conservatively declares protocol effects
 `irreversible`, as required when protocol recovery is unavailable. This does
@@ -190,8 +200,8 @@ anti-rollback counter, recovery from a lost Keychain key, or claim of protection
 from a compromised OS/host process.
 
 Source retention is explicitly `user_managed`: local result and activity
-records remain until Reset Demo. Consent explains that revocation stops future
-access and does not erase existing local records. No source data is sent to an
+records remain until Reset Demo. The processing disclosure describes this
+bundled demo only. It does not attest to network isolation. No source data is sent to an
 external model or provider. The inspector/export is a deliberate owner action.
 
 ## Coverage boundary and independent inspection

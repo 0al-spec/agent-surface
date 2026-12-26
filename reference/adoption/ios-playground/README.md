@@ -29,11 +29,11 @@ their own navigation stacks and close buttons in the trailing toolbar.
 Closing Photos returns to the screen that opened it. Agent access and task
 progress are shared across presentations.
 
-The Grant uses one persistent material card: its identity header
-and footer stay in a shared shell while the central content crossfades between
-overview, permissions and scope. The card expands for detail and contracts on
-return, without a navigation push. Back from scope discards unapplied filters;
-Apply Scope commits them to the grant draft. Reduce Motion disables the explicit
+The Grant uses a single material card. The proposed action, selection,
+duration and local processing disclosure appear before consent. The card
+expands for details and contracts on return without a navigation push.
+Back discards unapplied filters and exclusions. Apply Scope updates only
+the draft. Reduce Motion disables the explicit
 transition animation. Segmented controls share a fixed trailing column, with stacked
 rows at accessibility text sizes. The app uses SwiftUI's system sheets, navigation, segmented pickers,
 Liquid Glass buttons and a native tab-bar accessory. There are no dependencies.
@@ -81,8 +81,10 @@ build; the example paths above are placeholders, not permission to bypass them.
    Replies are scripted locally. The transcript lasts until you close the
    chat or start a new one.
 2. Tap **Настроить доступ в Photos** in the reply. Photos proposes **Organize**
-   for photos taken today across all albums. Review or change the proposal,
-   then use **Allow Access** to issue the Grant. Declining leaves Photos open
+   for photos taken today across all albums. Tap **Allow 24 Photos** to
+   authorize the task immediately. To narrow access first, tap **Today**,
+   uncheck a thumbnail and tap **Apply Scope**. Confirm **Allow 23 Photos**.
+   The count reflects the current sample library. Declining leaves Photos open
    without issuing a Grant. The chat itself cannot issue one.
 3. Close Photos to see the same task in the conversation. With an existing
    Grant, **Открыть в Photos** opens Agent Access, including when the current
@@ -105,13 +107,15 @@ pauses. The clock checks expiry every second. Background time is finite.
    magnifier to search the bundled photos by title or album. Use **×**
    in the top toolbar to return home.
 2. Tap **Let Skydive help with Photos** above the tab bar.
-3. Select **Organize**, choose a duration, and Continue. This preset allows
-   viewing and album organization, denies editing/sharing, and asks before moving photos to Trash.
-4. Open **Photo Scope**. Combine an album, date and media type; optionally add
-   Favorites. The matching count and thumbnails update. Apply Scope, then
-   **Allow Access**. **Don't Allow** or a downward swipe dismisses the card
-   without applying changes. **Back** in the footer returns to the previous step
-   and discards unapplied scope edits.
+3. Photos starts with **Read Only** for a new request. Open **Permissions →
+   Preset** to switch to **Organize**, then tap **Done**. Review or edit the
+   rules, then tap **Done** to return. Organize allows viewing and adding
+   photos to Skydive Picks, denies edits and sharing, and asks before Trash.
+4. Tap the thumbnails to open **Photo Scope**. Filter by album, date, media
+   type or favorites, then uncheck individual items. Select All and Deselect All
+   affect only visible matches. **Apply Scope** returns to the proposal.
+   Choose a duration and confirm the count. **Don't Allow** or a downward
+   swipe dismisses the card without granting access.
 5. Watch the task and photo count above the Photos tabs. Tap the progress ring
    to pause or resume, or tap **Skydive** to open **Agent Access**. Use **Pause**
    or **Resume** beside the progress bar in the top card. If Skydive lacks
@@ -124,10 +128,12 @@ pauses. The clock checks expiry every second. Background time is finite.
    the activity history records the result. Read Only denies this action.
 7. Use **Edit Access** or **Revoke Access**. Revocation stops further work and
    invalidates pending approval. Completed effects remain in the sample library.
-8. Open **Recently Deleted** from Photos options or Collections. Restore one
-   photo or all photos, including after revocation. Open **Activity Log** to
-   review the move, revocation and recovery. The agent has no permanent-delete
-   operation; Reset Demo clears the saved demonstration.
+8. Open **Activity Log** in Photos options. Under **Changes you can undo**,
+   review a group of additions to **Skydive Picks** or a move to **Recently
+   Deleted**. Use **Undo Addition** or **Restore Photos**, even after revocation.
+   The owner action appears above the original receipts in History. You can
+   also restore individual photos in **Recently Deleted**. Reset Demo clears
+   the saved demonstration.
 9. Open **Agent Access → Protocol Details** to inspect the actual Grant and
    Surface JSON. **Check Photo Scope** attempts an out-of-scope read through the
    same runtime path and records its denial. **Export Evidence** saves public

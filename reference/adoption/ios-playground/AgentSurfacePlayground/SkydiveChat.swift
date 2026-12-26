@@ -134,7 +134,9 @@ struct SkydiveChat: View {
             return "Для этого нужны просмотр снимков и управление альбомами. Изменить разрешения можно в Photos через **Edit Access**."
         }
         switch session.state {
-        case .completed: return "Готово! Альбом **Skydive Picks** можно открыть в Photos на вкладке **Collections**."
+        case .completed:
+            if session.organizedPhotos.isEmpty { return "Задача завершена. История изменений доступна в Photos в разделе **Activity Log**." }
+            return "Готово! Альбом **Skydive Picks** можно открыть в Photos на вкладке **Collections**."
         case .paused: return "Организация снимков на паузе. Продолжить можно в Photos."
         default: return "Добавляю разрешённые снимки в альбом **Skydive Picks**. За ходом работы можно следить в Photos."
         }

@@ -15,12 +15,26 @@ struct ASPGrantRecord: Codable, Equatable {
     var hash: String { document["grant_hash"]!.string! }
 }
 
+/// Local Photos bookkeeping. Each outstanding change refers to the exchanges that
+/// actually changed membership. An album run groups additions under one Grant.
+struct PhotoChange: Identifiable, Codable, Hashable {
+    let id: String
+    let grantID: String
+    let action: PhotoAction
+    let date: Date
+    var sources: [Int: String]
+    var photoIDs: Set<Int> { Set(sources.keys) }
+}
+
 struct ASPStoredState: Codable, Equatable {
     var version = 1
     var photos = DemoPhoto.samples
     var trash: [DemoPhoto] = []
     var organizedIDs: Set<Int> = []
     var editedIDs: Set<Int> = []
+    // Older ledgers have no reliable before-state. Don't infer it from their receipts.
+    private var changes: [PhotoChange]?
+    var pendingChanges: [PhotoChange] { changes ?? [] }
     var revision = 0
     var grant: ASPGrantRecord?
     var grantHistory: [ASPJSON] = []
@@ -32,6 +46,30 @@ struct ASPStoredState: Codable, Equatable {
     var consumedConsentIDs: Set<String> = []
     var runtimeReceipts: [String: ASPJSON] = [:]
     var exchanges: [ASPExchange] = []
+
+    mutating func track(_ exchange: ASPExchange, addedIDs: Set<Int>) {
+        let request = exchange.invocation
+        guard !addedIDs.isEmpty else { return }
+        var pending = pendingChanges
+        let sources = Dictionary(uniqueKeysWithValues: addedIDs.map { ($0, exchange.id) })
+        if request.action == .organize,
+           let index = pending.firstIndex(where: { $0.action == .organize && $0.grantID == request.grantID }) {
+            pending[index].sources.merge(sources) { _, latest in latest }
+        } else {
+            pending.insert(PhotoChange(id: exchange.id, grantID: request.grantID, action: request.action,
+                                       date: exchange.date, sources: sources), at: 0)
+        }
+        changes = pending
+    }
+
+    mutating func clearChanges(_ action: PhotoAction, ids: Set<Int>) {
+        changes = pendingChanges.compactMap { change in
+            guard change.action == action else { return change }
+            var remaining = change
+            remaining.sources = change.sources.filter { !ids.contains($0.key) }
+            return remaining.sources.isEmpty ? nil : remaining
+        }
+    }
 }
 
 @MainActor protocol ASPStateStorage: AnyObject {

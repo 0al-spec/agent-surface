@@ -4,6 +4,28 @@ import Testing
 
 @MainActor
 struct DemoSessionTests {
+    @Test func excludedPhotoAndUndoneAdditionsStayOutOfRunningTask() throws {
+        let session = DemoSession()
+        var draft = GrantDraft.todaysOrganization
+        draft.scope.setIncluded(false, ids: [0, 3])
+        session.issue(draft)
+        #expect(session.workTotal == 22)
+        #expect(session.checkScopeEnforcement().contains("photo 0 is outside"))
+        #expect(!session.duplicatePhotos.contains { $0.id == 3 })
+        for _ in 0..<4 { session.tick() }
+        let change = try #require(session.asp.state.pendingChanges.first)
+        #expect(change.photoIDs == [1, 2])
+        session.undo(change)
+        #expect(session.receipts.first?.protocolEvidence == nil)
+        #expect(session.receipts.first?.title == "Removed 2 photos from Skydive Picks")
+        #expect(session.state == .running)
+        for _ in 0..<40 { session.tick() }
+        #expect(session.state == .completed)
+        #expect(session.progress == 22)
+        #expect(session.organizedPhotos.map(\.id) == Array(4..<24))
+        #expect(session.asp.exchanges.filter(\.succeeded).count == 22)
+    }
+
     @Test func scopeComposesIndependentFilters() {
         let session = DemoSession()
         var scope = PhotoScope()

@@ -1,5 +1,31 @@
 # Validation
 
+## Task-specific consent and owner recovery
+
+On 2026-12-26, Xcode 27.1 ran the checks below on the iPhone Air simulator
+with iOS 27.0. The local result bundles are under `evidence/consent-1798315440631`
+on the project's TB5 volume.
+
+- `model.xcresult` passed all 37 model/core tests. The checks cover exact
+  photo IDs at issuance and execution, empty selection, persisted exclusions,
+  partial restore, stale previews and undo across relaunch and revocation.
+  Model and UI runs were separated after a simulator launch failure.
+- `journeys.xcresult` passed eight UI scenarios. Inspected the light and dark
+  cards, expanded permissions and the selection changing from 24 to 23.
+  The new journeys undo album additions and restore a batch after revocation.
+- `additional.xcresult` passed five more scenarios, including native Live
+  Activity pause, resume and deep linking. The Dock test encountered a
+  previous task on launch. After isolating its initial state, the same
+  assertions passed in `dock-recheck.xcresult`. All 14 distinct UI scenarios
+  passed across these runs. Long presses still produce the existing UIKit
+  context menu warning about `_UIGravityWellEffectAnchorView`.
+- `scripts/verify-evidence.py` with `--verify-registration-signature` verified
+  the local registration signature and five receipts in a sample export.
+  This check establishes neither external trust nor full ASP conformance.
+- The signed Debug device build passed `codesign --verify --deep --strict`.
+  The existing iPad orientation warning remains. No physical phone was
+  available for this run.
+
 ## Home Dock and Agent Access controls
 
 On 2026-12-26, Xcode 27.1 ran the following checks on the iPhone Air simulator

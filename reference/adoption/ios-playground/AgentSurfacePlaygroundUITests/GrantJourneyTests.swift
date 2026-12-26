@@ -12,6 +12,14 @@ final class GrantJourneyTests: XCTestCase {
         let settings = app.buttons["home.settings"]
         let search = app.buttons["home.search"]
         XCTAssertTrue(chat.waitForExistence(timeout: 5))
+        // A warm simulator launch can retain the previous task. Start a fresh
+        // process with --reset-demo before testing the no-Grant shortcut.
+        if let status = chat.value as? String, !status.isEmpty {
+            app.terminate()
+            app.launch()
+            XCTAssertTrue(chat.waitForExistence(timeout: 5))
+            XCTAssertEqual(chat.value as? String ?? "", "")
+        }
         capture("70-home-dock")
         XCTAssertEqual(chat.label, "Skydive")
         XCTAssertEqual(app.buttons.matching(identifier: "home.skydive").count, 1)
@@ -67,9 +75,8 @@ final class GrantJourneyTests: XCTestCase {
         let access = app.buttons["photos.agentAccess"]
         let control = app.buttons["photos.pauseResume"]
         tap(access)
-        if organize { tap(app.buttons["preset.organize"]) }
-        tap(app.buttons["Continue"])
-        tap(app.buttons["Allow Access"])
+        if organize { chooseOrganize(in: app) }
+        tap(app.buttons["grant.primary"])
 
         XCTAssertTrue(control.waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["home.skydive"].isHittable)
@@ -80,6 +87,12 @@ final class GrantJourneyTests: XCTestCase {
         XCTAssertTrue(app.buttons["photos.options"].isHittable)
         XCTAssertLessThanOrEqual(access.frame.maxX, control.frame.minX)
         XCTAssertGreaterThanOrEqual(control.frame.width, 44)
+        if organize {
+            let firstAddition = XCTNSPredicateExpectation(
+                predicate: NSPredicate(format: "NOT (label CONTAINS %@)", "0 of 24"), object: access
+            )
+            XCTAssertEqual(XCTWaiter.wait(for: [firstAddition], timeout: 6), .completed)
+        }
         capture("50-bar-\(appearance.lowercased())-running")
         tap(control)
         XCTAssertEqual(control.label, "Resume Skydive")
@@ -134,9 +147,8 @@ final class GrantJourneyTests: XCTestCase {
         XCTAssertTrue(skydive.waitForExistence(timeout: 5))
         skydive.press(forDuration: 1)
         tap(app.buttons["Agent Access"].firstMatch)
-        tap(app.buttons["preset.organize"])
-        tap(app.buttons["Continue"])
-        tap(app.buttons["Allow Access"])
+        chooseOrganize(in: app)
+        tap(app.buttons["grant.primary"])
         tap(app.buttons["photos.agentAccess"])
         tap(app.buttons["activity.pauseResume"])
         for _ in 0..<3 where !app.buttons["activity.protocol"].isHittable { app.swipeUp() }
@@ -185,9 +197,9 @@ final class GrantJourneyTests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Library"].waitForExistence(timeout: 3))
         capture("02-photos")
         tap(app.buttons["photos.agentAccess"])
-        tap(app.buttons["preset.organize"])
+        chooseOrganize(in: app)
         capture("03-grant")
-        tap(app.buttons["Continue"])
+        tap(app.buttons["grant.permissions"])
         XCTAssertTrue(app.segmentedControls["permission.delete"].exists)
         let selectors = ["view", "edit", "organize", "share", "delete"].map { app.segmentedControls["permission.\($0)"] }
         for selector in selectors.dropFirst() {
@@ -195,18 +207,16 @@ final class GrantJourneyTests: XCTestCase {
             XCTAssertEqual(selector.frame.width, selectors[0].frame.width, accuracy: 1)
         }
         capture("04-permissions")
-        for _ in 0..<3 where app.buttons["permissions.scope"].frame.maxY >= app.buttons["Allow Access"].frame.minY {
-            app.swipeUp()
-        }
+        tap(app.buttons["grant.primary"])
         tap(app.buttons["permissions.scope"])
         capture("05-scope")
         tap(app.buttons["scope.date"])
         tap(app.buttons["Last hour"])
-        XCTAssertTrue(app.staticTexts["8 matching items"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.staticTexts["8 of 8 selected"].waitForExistence(timeout: 3))
         tap(app.buttons["scope.date"])
         tap(app.buttons["Today"])
-        tap(app.buttons["Apply Scope"])
-        tap(app.buttons["Allow Access"])
+        tap(app.buttons["grant.primary"])
+        tap(app.buttons["grant.primary"])
         tap(app.buttons["photos.close"])
         XCTAssertTrue(app.buttons["home.photos"].waitForExistence(timeout: 3))
         capture("22-home-with-agent")
@@ -277,7 +287,7 @@ final class GrantJourneyTests: XCTestCase {
         app.launch()
         tap(app.buttons["home.photos"])
         tap(app.buttons["photos.agentAccess"])
-        tap(app.buttons["preset.organize"])
+        chooseOrganize(in: app)
         let primary = app.buttons["grant.primary"]
         let originalBottom = primary.frame.maxY
         let originalWidth = primary.frame.width
@@ -285,42 +295,39 @@ final class GrantJourneyTests: XCTestCase {
         XCTAssertFalse(app.buttons["grant.back"].exists)
         XCTAssertEqual(app.buttons["grant.deny"].label, "Don't Allow")
         capture("16-card-overview")
-        tap(primary)
+        tap(app.buttons["grant.permissions"])
         XCTAssertTrue(app.segmentedControls["permission.organize"].waitForExistence(timeout: 3))
         XCTAssertEqual(primary.frame.maxY, originalBottom, accuracy: 2)
         XCTAssertEqual(primary.frame.width, originalWidth, accuracy: 2)
         XCTAssertFalse(app.buttons["grant.close"].exists)
         XCTAssertFalse(app.buttons["Cancel"].exists)
         XCTAssertEqual(app.buttons["grant.deny"].label, "Don't Allow")
-        XCTAssertGreaterThan(app.buttons["grant.back"].frame.minY, primary.frame.maxY)
+        XCTAssertEqual(primary.label, "Done")
         capture("17-card-permissions")
-        for _ in 0..<3 where app.buttons["permissions.scope"].frame.maxY >= primary.frame.minY { app.swipeUp() }
+        tap(primary)
         tap(app.buttons["permissions.scope"])
         tap(app.buttons["scope.date"])
         tap(app.buttons["Last hour"])
-        XCTAssertTrue(app.staticTexts["8 matching items"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.staticTexts["8 of 8 selected"].waitForExistence(timeout: 3))
         capture("18-card-scope")
         tap(app.buttons["grant.back"])
         XCTAssertTrue(app.buttons["permissions.scope"].waitForExistence(timeout: 3))
-        for _ in 0..<3 where app.buttons["permissions.scope"].frame.maxY >= primary.frame.minY { app.swipeUp() }
         tap(app.buttons["permissions.scope"])
-        XCTAssertTrue(app.staticTexts["24 matching items"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.staticTexts["24 of 24 selected"].waitForExistence(timeout: 3))
         tap(app.buttons["grant.back"])
-        tap(app.buttons["grant.back"])
-        XCTAssertTrue(app.buttons["preset.organize"].waitForExistence(timeout: 3))
-        XCTAssertTrue(app.buttons["preset.organize"].isSelected)
+        XCTAssertTrue(app.buttons["grant.permissions"].label.contains("Organize"))
         XCTAssertEqual(primary.frame.maxY, originalBottom, accuracy: 2)
         capture("19-card-returned")
         tap(app.buttons["grant.deny"])
         XCTAssertTrue(primary.waitForNonExistence(timeout: 3))
         XCTAssertTrue(app.buttons["photos.agentAccess"].label.contains("Let Skydive"))
         tap(app.buttons["photos.agentAccess"])
-        tap(primary)
+        tap(app.buttons["grant.permissions"])
         tap(app.buttons["grant.deny"])
         XCTAssertTrue(primary.waitForNonExistence(timeout: 3))
         XCTAssertTrue(app.buttons["photos.agentAccess"].label.contains("Let Skydive"))
         tap(app.buttons["photos.agentAccess"])
-        tap(primary)
+        tap(app.buttons["grant.permissions"])
         app.staticTexts["Permissions"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
             .press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.95)))
         XCTAssertTrue(primary.waitForNonExistence(timeout: 3))
@@ -341,7 +348,7 @@ final class GrantJourneyTests: XCTestCase {
         tap(app.buttons["home.photos"])
         capture("23-dark-photos")
         tap(app.buttons["photos.agentAccess"])
-        XCTAssertTrue(app.buttons["preset.readOnly"].exists)
+        XCTAssertTrue(app.buttons["grant.permissions"].label.contains("Read Only"))
         capture("12-dark-grant")
     }
 
@@ -352,10 +359,11 @@ final class GrantJourneyTests: XCTestCase {
         app.launch()
         tap(app.buttons["home.photos"])
         tap(app.buttons["photos.agentAccess"])
-        tap(app.buttons["preset.organize"])
-        tap(app.buttons["Continue"])
+        chooseOrganize(in: app)
+        tap(app.buttons["grant.permissions"])
         tap(app.segmentedControls["permission.view"].buttons["Deny"])
-        tap(app.buttons["Allow Access"])
+        tap(app.buttons["grant.primary"])
+        tap(app.buttons["grant.primary"])
         XCTAssertTrue(app.buttons["photos.agentAccess"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["photos.agentAccess"].label.contains("View access required"))
         XCTAssertFalse(app.buttons["photos.pauseResume"].exists)
@@ -370,7 +378,7 @@ final class GrantJourneyTests: XCTestCase {
         XCTAssertGreaterThan(review.frame.width, review.frame.height)
         capture("15-view-access-required")
         tap(review)
-        XCTAssertTrue(app.buttons["Continue"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["grant.permissions"].waitForExistence(timeout: 3))
     }
 
     func testPhotosOpensAndClosesIndependently() {
@@ -468,7 +476,7 @@ final class GrantJourneyTests: XCTestCase {
         tap(app.buttons["chat.close"])
         tap(app.buttons["home.photos"])
         tap(app.buttons["photos.agentAccess"])
-        XCTAssertTrue(app.buttons["preset.readOnly"].isSelected)
+        XCTAssertTrue(app.buttons["grant.permissions"].label.contains("Read Only"))
     }
 
     func testSkydiveChatRequestsOrganizationInPhotos() {
@@ -484,17 +492,18 @@ final class GrantJourneyTests: XCTestCase {
         XCTAssertFalse(app.buttons["photos.close"].isHittable)
         capture("60-skydive-chat")
         tap(request)
-        let organize = app.buttons["preset.organize"]
-        XCTAssertTrue(organize.waitForExistence(timeout: 4))
-        XCTAssertTrue(organize.isSelected)
+        let permissions = app.buttons["grant.permissions"]
+        XCTAssertTrue(permissions.waitForExistence(timeout: 4))
+        XCTAssertTrue(permissions.label.contains("Organize"))
+        XCTAssertFalse(app.buttons["preset.fullAccess"].exists)
+        XCTAssertTrue(app.descendants(matching: .any)["grant.processing"].firstMatch.isHittable)
+        XCTAssertEqual(app.buttons["grant.primary"].label, "Allow 24 Photos")
         capture("61-chat-photos-request")
         tap(app.buttons["grant.deny"])
         XCTAssertTrue(app.buttons["photos.agentAccess"].label.contains("Let Skydive"))
         tap(app.buttons["photos.close"])
         tap(request)
-        tap(app.buttons["Continue"])
-        XCTAssertTrue(app.segmentedControls["permission.organize"].buttons["Allow"].isSelected)
-        tap(app.buttons["Allow Access"])
+        tap(app.buttons["grant.primary"])
         XCTAssertTrue(app.buttons["photos.pauseResume"].waitForExistence(timeout: 5))
         tap(app.buttons["photos.pauseResume"])
         tap(app.buttons["photos.close"])
@@ -526,8 +535,7 @@ final class GrantJourneyTests: XCTestCase {
         app.launch()
         tap(app.buttons["home.skydive"])
         tap(app.buttons["chat.photos"])
-        tap(app.buttons["Continue"])
-        tap(app.buttons["Allow Access"])
+        tap(app.buttons["grant.primary"])
         tap(app.buttons["photos.agentAccess"])
         let nativeStatus = app.descendants(matching: .any)["activity.systemStatus"].firstMatch
         let live = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
@@ -565,6 +573,90 @@ final class GrantJourneyTests: XCTestCase {
         tap(app.buttons["activity.revoke"])
         tap(app.buttons.matching(NSPredicate(format: "label == %@ AND identifier != %@", "Revoke Access", "activity.revoke")).firstMatch)
         XCTAssertTrue(app.buttons["activity.revoke"].waitForNonExistence(timeout: 5))
+    }
+
+    func testExcludePhotoAndUndoFromLog() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["--reset-demo"]
+        app.launch()
+        tap(app.buttons["home.skydive"])
+        tap(app.buttons["chat.photos"])
+        let primary = app.buttons["grant.primary"]
+        XCTAssertEqual(primary.label, "Allow 24 Photos")
+        capture("80-contextual-grant")
+        tap(app.buttons["permissions.scope"])
+        tap(app.buttons["scope.toggleAll"])
+        XCTAssertFalse(primary.isEnabled)
+        tap(app.buttons["scope.toggleAll"])
+        tap(app.buttons["scope.item.0"])
+        XCTAssertFalse(app.buttons["scope.item.0"].isSelected)
+        XCTAssertTrue(app.staticTexts["23 of 24 selected"].exists)
+        capture("81-exclusion")
+        tap(primary)
+        XCTAssertEqual(primary.label, "Allow 23 Photos")
+        capture("82-adjusted-grant")
+        tap(primary)
+        let bar = app.buttons["photos.agentAccess"]
+        let progressed = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            bar.label.range(of: #"\b([2-9]|1[0-9]|2[0-2]) of 23"#, options: .regularExpression) != nil
+        }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [progressed], timeout: 12), .completed)
+        tap(app.buttons["photos.pauseResume"])
+        tap(app.buttons["photos.options"])
+        tap(app.buttons["Activity Log"])
+        capture("83-log")
+        tap(app.buttons["history.review.organize"])
+        XCTAssertTrue(app.buttons["history.photo.1"].waitForExistence(timeout: 4))
+        XCTAssertFalse(app.buttons["history.photo.0"].exists)
+        capture("84-undo")
+        tap(app.buttons["history.undo"])
+        XCTAssertTrue(app.navigationBars["Activity Log"].waitForExistence(timeout: 4))
+        XCTAssertFalse(app.buttons["history.review.organize"].exists)
+        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH %@", "Removed ")).firstMatch.exists)
+        capture("85-undone")
+    }
+
+    func testRestoreBatchFromActivityLogAfterRevoking() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["--reset-demo"]
+        app.launch()
+        tap(app.buttons["home.skydive"])
+        tap(app.buttons["chat.photos"])
+        tap(app.buttons["grant.primary"])
+        tap(app.buttons["photos.pauseResume"])
+        tap(app.buttons["photos.agentAccess"])
+        for _ in 0..<3 where !app.buttons["activity.reviewDuplicates"].isHittable { app.swipeUp() }
+        tap(app.buttons["activity.reviewDuplicates"])
+        tap(app.buttons["Move 12 to Trash"])
+        XCTAssertTrue(app.navigationBars["Agent Access"].waitForExistence(timeout: 5))
+        for _ in 0..<4 where !app.buttons["activity.revoke"].isHittable { app.swipeUp() }
+        tap(app.buttons["activity.revoke"])
+        tap(app.buttons.matching(NSPredicate(format: "label == %@ AND identifier != %@", "Revoke Access", "activity.revoke")).firstMatch)
+        tap(app.buttons["photos.options"])
+        tap(app.buttons["Activity Log"])
+        tap(app.buttons["history.review.delete"])
+        XCTAssertTrue(app.buttons["history.photo.1"].waitForExistence(timeout: 4))
+        XCTAssertFalse(app.buttons["history.photo.0"].exists)
+        capture("87-restore")
+        tap(app.buttons["history.undo"])
+        XCTAssertTrue(app.staticTexts["Restored 12 photos"].waitForExistence(timeout: 4))
+        XCTAssertFalse(app.buttons["history.review.delete"].exists)
+        tap(app.buttons["Close"])
+        XCTAssertTrue(app.staticTexts["36 items"].firstMatch.exists)
+        XCTAssertTrue(app.buttons["photos.agentAccess"].label.contains("Let Skydive"))
+    }
+
+    private func chooseOrganize(in app: XCUIApplication) {
+        tap(app.buttons["grant.permissions"])
+        tap(app.buttons["permissions.presets"])
+        tap(app.buttons["preset.organize"])
+        XCTAssertTrue(app.buttons["preset.organize"].isSelected)
+        capture("86-presets")
+        tap(app.buttons["grant.primary"])
+        XCTAssertTrue(app.segmentedControls["permission.organize"].buttons["Allow"].isSelected)
+        tap(app.buttons["grant.primary"])
     }
 
     private func tap(_ element: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {

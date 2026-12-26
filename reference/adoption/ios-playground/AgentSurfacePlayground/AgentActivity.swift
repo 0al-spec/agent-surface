@@ -88,6 +88,7 @@ struct ActivitySheet: View {
                     PassportHeader()
                     GrantStatusRow(session: session)
                     AgentProgressRow(session: session)
+                    LabeledContent("Processing", value: "On this device")
                     LabeledContent("Live Activity", value: session.liveActivityMessage)
                         .accessibilityIdentifier("activity.systemStatus")
                         .accessibilityValue(session.liveActivityMessage)
@@ -130,6 +131,7 @@ struct ActivitySheet: View {
                         .font(.subheadline)
                     Button("Recently Deleted · \(session.recentlyDeleted.count) items") { session.sheet = .trash }
                     Button("Open Activity Log", systemImage: "clock.arrow.circlepath") { session.sheet = .history }
+                        .accessibilityIdentifier("activity.log")
                 }
                 Section("Recent activity") {
                     ForEach(session.recentActivity) { receipt in
@@ -358,16 +360,28 @@ struct ApprovalExplanation: View {
 
 struct ActivityLogSheet: View {
     let session: DemoSession
+    @State private var review: PhotoChange?
+
     var body: some View {
         NavigationStack {
             List {
-                Section {
-                    Label("Your agent’s activity, in one place.", systemImage: "clock.arrow.circlepath")
-                    Text("Review access changes and completed actions. Photos moved to Recently Deleted can be restored, even after access is revoked.")
-                        .font(.subheadline).foregroundStyle(.secondary)
-                    Button("Open Recently Deleted") { session.sheet = .trash }
+                let changes = session.asp.state.pendingChanges
+                if !changes.isEmpty {
+                    Section {
+                        ForEach(changes) { change in
+                            Button { review = change } label: {
+                                ChangeRow(change: change)
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityIdentifier("history.review.\(change.action.rawValue)")
+                        }
+                    } header: {
+                        Text("Changes you can undo")
+                    } footer: {
+                        Text("Undo keeps the original receipts. It doesn’t change Skydive’s access or stop work in progress.")
+                    }
                 }
-                Section("This session") {
+                Section("History") {
                     if session.receipts.isEmpty {
                         Text("No activity yet").foregroundStyle(.secondary)
                     }
@@ -375,10 +389,91 @@ struct ActivityLogSheet: View {
                         NavigationLink { ReceiptDetail(receipt: receipt) } label: { ReceiptRow(receipt: receipt) }
                     }
                 }
+                Section { Button("Open Recently Deleted") { session.sheet = .trash } }
             }
             .navigationTitle("Activity Log")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .topBarTrailing) { SheetCloseButton() } }
+            .navigationDestination(item: $review) { change in
+                ChangeReview(change: change, session: session)
+            }
+        }
+    }
+}
+
+private extension PhotoChange {
+    var photos: [DemoPhoto] {
+        DemoPhoto.samples.filter { sources[$0.id] != nil }
+    }
+
+    var destination: LocalizedStringResource {
+        action == .organize ? "Skydive Picks" : "Recently Deleted"
+    }
+
+    var undoTitle: LocalizedStringResource {
+        if action == .organize { return "Undo Addition" }
+        return sources.count == 1 ? "Restore Photo" : "Restore Photos"
+    }
+}
+
+private struct ChangeRow: View {
+    let change: PhotoChange
+
+    var body: some View {
+        HStack(spacing: 14) {
+            SelectionThumbnails(photos: change.photos)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(change.destination).font(.headline)
+                HStack(spacing: 4) {
+                    Text(change.sources.count == 1 ? "1 photo" : "\(change.sources.count) photos")
+                    Text("·")
+                    Text(change.date, format: .dateTime.month(.abbreviated).day().hour().minute())
+                }
+                .font(.caption).foregroundStyle(.secondary)
+                Text(change.undoTitle).font(.subheadline.weight(.medium)).foregroundStyle(.tint)
+            }
+            Spacer(minLength: 0)
+            Image(systemName: "chevron.right").font(.footnote.bold()).foregroundStyle(.tertiary)
+        }
+        .padding(.vertical, 3)
+        .contentShape(Rectangle())
+    }
+}
+
+/// Freeze the preview when the row opens. Later additions are a separate decision.
+private struct ChangeReview: View {
+    let change: PhotoChange
+    let session: DemoSession
+    @State private var selection: DemoPhoto?
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: 16) {
+                VStack(spacing: 6) {
+                    Text(change.sources.count == 1 ? "1 photo" : "\(change.sources.count) photos")
+                        .font(.title2.bold())
+                    Text(change.action == .organize
+                         ? "Remove these items from Skydive Picks. The originals stay in Photos."
+                         : "Return these items to their original albums in Photos.")
+                        .font(.subheadline).foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                }
+                .padding(.horizontal, 22).padding(.top, 16)
+                PhotoGrid(photos: change.photos, selection: $selection, columns: min(3, change.sources.count),
+                          identifierPrefix: "history.photo")
+            }
+        }
+        .navigationTitle(Text(change.destination))
+        .navigationBarTitleDisplayMode(.inline)
+        .sheet(item: $selection) { PhotoDetail(photo: $0) }
+        .safeAreaInset(edge: .bottom) {
+            PrimaryAction(title: change.undoTitle) {
+                session.undo(change)
+                dismiss()
+            }
+            .accessibilityIdentifier("history.undo")
+            .padding(.horizontal, 22).padding(.vertical, 12)
         }
     }
 }

@@ -45,17 +45,17 @@ enum GrantPreset: String, CaseIterable, Identifiable, Codable {
     }
     var detail: LocalizedStringResource {
         switch self {
-        case .readOnly: "View and search"
-        case .organize: "Manage albums"
-        case .fullAccess: "All available actions"
-        case .custom: "Choose permissions"
+        case .readOnly: "View the selected items without changing them."
+        case .organize: "View and add to Skydive Picks. Ask before moving to Trash."
+        case .fullAccess: "Allow all actions, including moving to Trash without asking."
+        case .custom: "Set a rule for each action."
         }
     }
     var symbol: String {
         switch self {
         case .readOnly: "eye"
         case .organize: "folder"
-        case .fullAccess: "lock.open"
+        case .fullAccess: "exclamationmark.shield"
         case .custom: "slider.horizontal.3"
         }
     }
@@ -87,10 +87,23 @@ struct PhotoScope: Equatable, Codable {
     var date: ScopeDate = .today
     var media: ScopeMedia = .photos
     var favoritesOnly = false
+    // Missing in v1 snapshots. Exclusions survive narrowing and widening the filters.
+    private(set) var excludedIDs: Set<Int>?
 
     var summary: String { "\(album.rawValue) · \(date.rawValue)" }
 
     func contains(_ photo: DemoPhoto) -> Bool {
+        matchesFilters(photo) && excludedIDs?.contains(photo.id) != true
+    }
+
+    mutating func setIncluded(_ included: Bool, ids: Set<Int>) {
+        var excluded = excludedIDs ?? []
+        if included { excluded.subtract(ids) }
+        else { excluded.formUnion(ids) }
+        excludedIDs = excluded.isEmpty ? nil : excluded
+    }
+
+    func matchesFilters(_ photo: DemoPhoto) -> Bool {
         (album == .all || photo.album == album)
         && (date == .any || (date == .today ? photo.hoursAgo < 24 : photo.hoursAgo < 1))
         && (media == .all || (media == .videos) == photo.isVideo)
@@ -358,6 +371,19 @@ final class DemoSession {
         } catch { show(error) }
     }
 
+    func undo(_ change: PhotoChange, at date: Date = .now) {
+        defer { didChange?() }
+        do {
+            try asp.undoByOwner(change)
+            synchronizeAuthority()
+            let count = change.photoIDs.count
+            let items = count == 1 ? "1 photo" : "\(count) photos"
+            let title = change.action == .organize ? "Removed \(items) from Skydive Picks" : "Restored \(items)"
+            append(title, detail: "Undone by you in Photos. Skydive’s access and original receipts are unchanged.",
+                   symbol: "arrow.uturn.backward", at: date)
+        } catch { show(error) }
+    }
+
     func reset() {
         defer { didChange?() }
         do {
@@ -439,7 +465,8 @@ final class DemoSession {
     func checkScopeEnforcement() -> String {
         defer { didChange?() }
         do {
-            guard let photo = photos.first(where: { asp.active?.photoIDs.contains($0.id) == false }) else {
+            let outside = photos.filter { asp.active?.photoIDs.contains($0.id) == false }
+            guard let photo = outside.first(where: { grant?.scope.excludedIDs?.contains($0.id) == true }) ?? outside.first else {
                 return "This Grant includes the whole library. Narrow Photo Scope to demonstrate a blocked request."
             }
             let request = try asp.makeInvocation(action: .view, photoIDs: [photo.id])

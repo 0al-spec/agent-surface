@@ -157,6 +157,7 @@ struct PhotoGrid: View {
     let photos: [DemoPhoto]
     @Binding var selection: DemoPhoto?
     var columns = 3
+    var identifierPrefix = "photo"
     var body: some View {
         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 2), count: columns), spacing: 2) {
             ForEach(photos) { photo in
@@ -165,7 +166,7 @@ struct PhotoGrid: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("\(photo.name), photo \(photo.id + 1)")
-                .accessibilityIdentifier("photo.\(photo.id)")
+                .accessibilityIdentifier("\(identifierPrefix).\(photo.id)")
             }
         }
     }
