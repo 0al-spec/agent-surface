@@ -44,7 +44,7 @@ struct PhotosScreen: View {
         .tabViewSearchActivation(.searchTabSelection)
         .tabViewBottomAccessory {
             if session.isAuthorized {
-                AgentActivityBar(session: session, location: .photos) { session.sheet = .activity }
+                AgentActivityBar(session: session) { session.sheet = .activity }
             } else {
                 AgentInvitation { session.sheet = .grant }
             }

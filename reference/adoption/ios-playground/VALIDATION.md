@@ -1,5 +1,42 @@
 # Validation
 
+## Home Dock and Agent Access controls
+
+On 2026-12-26, Xcode 27.1 ran the following checks on the iPhone Air simulator
+with iOS 27.0. Screenshots and test results are stored on the project’s TB5 volume.
+
+- `dock-radius.xcresult` passed 32 model/core tests and five UI scenarios.
+  Inspected the compact home layout in light and dark appearances. Skydive
+  occupies the rightmost 68 pt square in the Dock. The tests open chat from
+  that button and local Search, resume processing through the context menu,
+  and open Agent Access from an existing Grant.
+- `agent-progress-photos.xcresult` passed four UI scenarios after the control
+  moved up to the progress row. Pause and Resume share a hit target above the
+  Live Activity row. Their frames match, and the counter advances after
+  resuming. A missing view permission offers Review Access instead. The
+  approval, recovery, Skydive chat and native Live Activity paths passed.
+- `access-controls-final.xcresult` passed both follow-up scenarios.
+  A cold launch preserved the same Grant with Resume visible. After
+  completion the progress row had no pause or resume action.
+
+Earlier checks exposed an oversized accessibility frame for the Dock button
+and a wrapping action label in the progress row. Separate accessibility
+containers and explicit button content fixed them. Two combined test runs
+stalled before starting tests and were interrupted. The results above are
+from completed runs.
+
+One restoration run did not reach Organize after tapping the Photos
+accessory. The test result contained no screenshot for that failure.
+The restoration test now uses the Dock’s Agent Access shortcut. The direct
+Photos entry passed in the approval and view-access scenarios. The simulator
+reports a UIKit warning about `_UIGravityWellEffectAnchorView` during a long
+press on the SwiftUI context menu. The menu appeared and its actions worked.
+
+The signed build in `progress-inline-device.log` passed deep signature
+verification and retained the existing iPad orientation warning. CoreDevice
+confirmed installation on the physical iPhone Air. The device was locked
+when the initial launch was requested. Visual checks used simulator captures.
+
 ## Agent Surface app icon
 
 On 2026-12-26, checked the three SVG layers in Icon Composer. Only the
@@ -43,11 +80,12 @@ the physical iPhone Air. The running process matched the newly installed app
 path. The existing iPad orientation warning remains. Visual inspection used
 simulator captures. The physical screen was not independently inspected.
 
-## Foreground progress and Photos navigation
+## Foreground progress and Photos navigation (earlier Dock)
 
-The Photos tab-bar accessory and simulated home dock display the current
-Skydive task. The old in-app island has been removed. The native ActivityKit
-extension still owns the system presentations.
+At this stage the Photos tab-bar accessory and simulated home dock both
+displayed the current Skydive task. The Dock now uses the Skydive context
+menu described above. The native ActivityKit extension still owns the
+system presentations.
 
 On 2026-12-26, Xcode 27.1 ran the model and UI suites on the dedicated iPhone
 Air simulator with iOS 27.0. Build products, logs and result bundles are in the

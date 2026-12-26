@@ -2,10 +2,7 @@ import SwiftUI
 
 /// Foreground controls track the task even when the system Live Activity isn't visible.
 struct AgentActivityBar: View {
-    enum Location: String { case photos, home }
-
     let session: DemoSession
-    let location: Location
     let openAccess: () -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -39,7 +36,7 @@ struct AgentActivityBar: View {
                 .frame(minHeight: 44)
                 .contentShape(Rectangle())
             }
-            .accessibilityIdentifier("\(location.rawValue).agentAccess")
+            .accessibilityIdentifier("photos.agentAccess")
             .accessibilityHint("Opens Agent Access")
             if activity.canPauseOrResume {
                 Button(action: session.togglePause) {
@@ -59,7 +56,7 @@ struct AgentActivityBar: View {
                     .contentShape(Rectangle())
                 }
                 .accessibilityLabel(activity.status == .paused ? "Resume Skydive" : "Pause Skydive")
-                .accessibilityIdentifier("\(location.rawValue).pauseResume")
+                .accessibilityIdentifier("photos.pauseResume")
             }
         }
         .buttonStyle(.plain)
@@ -90,17 +87,7 @@ struct ActivitySheet: View {
                 Section {
                     PassportHeader()
                     GrantStatusRow(session: session)
-                    VStack(alignment: .leading, spacing: 8) {
-                        HStack {
-                            Text(session.statusTitle)
-                            Spacer()
-                            Text("\(session.progress) of \(session.workTotal)").monospacedDigit()
-                        }.font(.subheadline)
-                        ProgressView(value: Double(session.progress), total: Double(max(1, session.workTotal)))
-                            .tint(.green)
-                            .accessibilityIdentifier("activity.progress")
-                            .accessibilityValue("\(session.progress)")
-                    }
+                    AgentProgressRow(session: session)
                     LabeledContent("Live Activity", value: session.liveActivityMessage)
                         .accessibilityIdentifier("activity.systemStatus")
                         .accessibilityValue(session.liveActivityMessage)
@@ -128,12 +115,6 @@ struct ActivitySheet: View {
                 }
                 if session.isAuthorized {
                     Section {
-                        if session.state != .completed {
-                            Button(session.needsViewAccess ? "Review Access" : session.state == .paused ? "Resume Agent" : "Pause Agent",
-                                   systemImage: session.state == .paused ? "play" : "pause") {
-                                session.togglePause()
-                            }
-                        }
                         Button("Review Duplicates", systemImage: "square.on.square") { session.requestDeletion() }
                             .accessibilityIdentifier("activity.reviewDuplicates")
                     } footer: {
@@ -171,6 +152,60 @@ struct ActivitySheet: View {
             } message: { Text("The agent will stop. Your photos and completed changes will remain.") }
         }
         .presentationDragIndicator(.visible)
+    }
+}
+
+private struct AgentProgressRow: View {
+    let session: DemoSession
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        let stack = session.needsViewAccess || typeSize > .xLarge
+        let layout = stack ? AnyLayout(VStackLayout(spacing: 12)) : AnyLayout(HStackLayout(spacing: 12))
+        layout {
+            progress
+            if session.isAuthorized {
+                if session.needsViewAccess {
+                    Button("Review Access", action: session.togglePause)
+                        .accessibilityIdentifier("activity.reviewAccess")
+                } else if session.liveActivityState.canPauseOrResume {
+                    let paused = session.state == .paused
+                    Button(action: session.togglePause) {
+                        HStack(spacing: 5) {
+                            Image(systemName: paused ? "play.fill" : "pause.fill")
+                                .imageScale(.small)
+                                .accessibilityHidden(true)
+                            Text(paused ? "Resume" : "Pause")
+                        }
+                        .font(.subheadline.weight(.semibold))
+                        .frame(minWidth: 80)
+                    }
+                    .fixedSize(horizontal: true, vertical: false)
+                    .accessibilityIdentifier("activity.pauseResume")
+                }
+            }
+        }
+        .buttonStyle(.glassProminent)
+        .buttonBorderShape(.capsule)
+        .controlSize(.large)
+        .tint(.blue)
+    }
+
+    private var progress: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Text(session.statusTitle)
+                Spacer(minLength: 8)
+                Text("\(session.progress) of \(session.workTotal)")
+                    .monospacedDigit()
+                    .fixedSize(horizontal: true, vertical: false)
+            }
+            .font(.subheadline)
+            ProgressView(value: Double(session.progress), total: Double(max(1, session.workTotal)))
+                .tint(session.state == .paused ? .orange : .green)
+                .accessibilityIdentifier("activity.progress")
+                .accessibilityValue("\(session.progress)")
+        }
     }
 }
 

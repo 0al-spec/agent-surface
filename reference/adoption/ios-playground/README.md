@@ -75,7 +75,7 @@ build; the example paths above are placeholders, not permission to bypass them.
 
 ## Start from Skydive
 
-1. Tap the **Skydive** icon on the simulated home screen. The chat starts
+1. Tap the black **Skydive** icon at the right end of the Dock. The chat starts
    with a Russian request to organize today's photos. To replay it, tap the
    new-chat button, then choose the suggestion or type a photo request.
    Replies are scripted locally. The transcript lasts until you close the
@@ -87,6 +87,11 @@ build; the example paths above are placeholders, not permission to bypass them.
 3. Close Photos to see the same task in the conversation. With an existing
    Grant, **Открыть в Photos** opens Agent Access, including when the current
    permissions are insufficient. Changes require a new confirmation in Photos.
+
+The simulated home screen keeps Photos and Settings below the two widgets.
+**Search** finds Photos, Settings and Skydive locally. The Phone, Safari and
+Messages icons are decorative. Touch and hold Skydive for **Agent Access**.
+When a task can be paused or resumed, the same menu offers that action.
 
 The sample agent adds photos to **Skydive Picks**. It processes one authorized
 photo every two seconds when organizing, or one per second when reviewing.
@@ -108,8 +113,10 @@ pauses. The clock checks expiry every second. Background time is finite.
    without applying changes. **Back** in the footer returns to the previous step
    and discards unapplied scope edits.
 5. Watch the task and photo count above the Photos tabs. Tap the progress ring
-   to pause or resume, or tap **Skydive** to open **Agent Access**. Close Photos
-   to see the same controls in the simulated home dock. Leave the playground
+   to pause or resume, or tap **Skydive** to open **Agent Access**. Use **Pause**
+   or **Resume** beside the progress bar in the top card. If Skydive lacks
+   permission to view photos, use **Review Access** there. From the simulated
+   home screen, touch and hold Skydive in the Dock. Leave the playground
    or lock the phone to see the native Live Activity. Touch and hold the
    Dynamic Island to expand it. Tap **Access** to return to the same Grant.
 6. In **Agent Access**, choose **Review Duplicates**. Review the exact selected
@@ -155,11 +162,11 @@ If the user dismisses an activity, the app does not continually recreate it;
 Agent Access offers **Show Live Activity** to retry. Disabled system permission
 and request failures leave the in-app controls usable.
 
-The Photos tab-bar accessory and home dock read the same task state as the
-native Live Activity, independent of ActivityKit availability. When viewing
-requires permission, they show the access requirement without a resume button.
-Completion replaces the controls with the number of photos reviewed or
-organized. The Grant can still be inspected or revoked from **Agent Access**.
+The Photos tab-bar accessory and Skydive’s Dock menu read the same task state
+as the native Live Activity, independent of ActivityKit availability. If
+view access is missing, Photos shows the requirement and both surfaces hide
+Resume. On completion, Photos shows the number of photos reviewed or organized.
+The Grant can still be inspected or revoked from **Agent Access**.
 The app leaves the status bar and Dynamic Island to iOS.
 
 The short local task requests finite iOS background execution time. If iOS ends
@@ -181,7 +188,8 @@ fail-closed restoration. UI scenarios exercise the complete consent / work /
 approval / revoke / recovery journey, native Live Activities, the protocol
 inspector, a real scope denial and preservation of the same Grant on relaunch.
 They also check foreground progress, pause and resume across the Photos tabs
-and home dock, stable grid positions, collection navigation and photo search.
+and the Skydive menu, home-screen layout and search, stable grid positions,
+collection navigation and photo search.
 The independent Python checker also verifies a Swift-generated export.
 
 These checks exercise the selected local contracts. They do not establish

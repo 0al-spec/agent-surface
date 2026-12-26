@@ -2,6 +2,47 @@ import XCTest
 
 @MainActor
 final class GrantJourneyTests: XCTestCase {
+    func testHomeDockAndSearch() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["--reset-demo"]
+        app.launch()
+        let chat = app.buttons["home.skydive"]
+        let photos = app.buttons["home.photos"]
+        let settings = app.buttons["home.settings"]
+        let search = app.buttons["home.search"]
+        XCTAssertTrue(chat.waitForExistence(timeout: 5))
+        capture("70-home-dock")
+        XCTAssertEqual(chat.label, "Skydive")
+        XCTAssertEqual(app.buttons.matching(identifier: "home.skydive").count, 1)
+        XCTAssertFalse(app.staticTexts["Your photos. Your agent."].exists)
+        XCTAssertFalse(app.staticTexts["Agent Surface · Interactive concept"].exists)
+        XCTAssertFalse(app.buttons["home.trySkydive"].exists)
+        XCTAssertLessThan(photos.frame.midX, settings.frame.midX)
+        XCTAssertLessThan(settings.frame.midX, app.frame.midX)
+        XCTAssertEqual(photos.frame.minY, settings.frame.minY, accuracy: 1)
+        XCTAssertGreaterThan(chat.frame.midX, app.frame.midX + min(520, app.frame.width) * 0.25)
+        XCTAssertEqual(chat.frame.width, chat.frame.height, accuracy: 1)
+        XCTAssertGreaterThan(chat.frame.minY, search.frame.maxY)
+        XCTAssertLessThan(app.frame.maxY - chat.frame.maxY, 60)
+        tap(search)
+        let field = app.textFields["home.searchField"]
+        tap(field)
+        XCTAssertTrue(app.buttons["home.result.Photos"].exists)
+        XCTAssertFalse(app.buttons["home.photos"].isHittable)
+        field.typeText("sky")
+        capture("71-home-search")
+        XCTAssertTrue(app.buttons["home.result.Photos"].waitForNonExistence(timeout: 3))
+        tap(app.buttons["home.result.Skydive"])
+        XCTAssertTrue(app.buttons["chat.photos"].waitForExistence(timeout: 5))
+        tap(app.buttons["chat.close"])
+        XCTAssertTrue(chat.waitForExistence(timeout: 3))
+        XCTAssertFalse(field.exists)
+        chat.press(forDuration: 1)
+        tap(app.buttons["Agent Access"].firstMatch)
+        XCTAssertTrue(app.buttons["grant.primary"].waitForExistence(timeout: 5))
+    }
+
     func testOrganizingInPhotosAccessory() {
         checkActivityBar(appearance: "Light", organize: true)
     }
@@ -31,7 +72,7 @@ final class GrantJourneyTests: XCTestCase {
         tap(app.buttons["Allow Access"])
 
         XCTAssertTrue(control.waitForExistence(timeout: 5))
-        XCTAssertFalse(app.buttons["home.agentAccess"].isHittable)
+        XCTAssertFalse(app.buttons["home.skydive"].isHittable)
         XCTAssertTrue(access.label.contains(organize ? "Organizing photos" : "Reviewing photos"))
         XCTAssertTrue(access.label.contains("of 24"))
         XCTAssertEqual(firstPhoto.frame.minY, originalPhoto.minY, accuracy: 1)
@@ -56,13 +97,14 @@ final class GrantJourneyTests: XCTestCase {
         tap(app.tabBars.buttons["Library"])
         tap(app.buttons["photos.close"])
         XCTAssertTrue(app.buttons["home.photos"].waitForExistence(timeout: 3))
-        XCTAssertEqual(app.buttons["home.agentAccess"].label, paused)
+        let skydive = app.buttons["home.skydive"]
+        XCTAssertEqual(skydive.value as? String, "Agent paused")
         capture("52-bar-\(appearance.lowercased())-home")
-        let homeControl = app.buttons["home.pauseResume"]
-        tap(homeControl)
-        XCTAssertEqual(homeControl.label, "Pause Skydive")
+        skydive.press(forDuration: 1)
+        tap(app.buttons["Resume Skydive"].firstMatch)
         tap(app.buttons["home.photos"])
         XCTAssertTrue(libraryBar.waitForExistence(timeout: 3))
+        XCTAssertEqual(control.label, "Pause Skydive")
         let unscrolledPhoto = app.buttons["photo.9"].frame
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7))
             .press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35)))
@@ -80,6 +122,7 @@ final class GrantJourneyTests: XCTestCase {
         tap(access)
         XCTAssertTrue(app.navigationBars["Agent Access"].waitForExistence(timeout: 3))
         XCTAssertTrue(app.staticTexts["All done"].exists)
+        XCTAssertFalse(app.buttons["activity.pauseResume"].exists)
     }
 
     func testExecutingASPGrantAndReceiptInspector() {
@@ -87,14 +130,16 @@ final class GrantJourneyTests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["--reset-demo"]
         app.launch()
-        tap(app.buttons["home.trySkydive"])
+        let skydive = app.buttons["home.skydive"]
+        XCTAssertTrue(skydive.waitForExistence(timeout: 5))
+        skydive.press(forDuration: 1)
+        tap(app.buttons["Agent Access"].firstMatch)
         tap(app.buttons["preset.organize"])
         tap(app.buttons["Continue"])
         tap(app.buttons["Allow Access"])
         tap(app.buttons["photos.agentAccess"])
-        for _ in 0..<3 where !app.buttons["Pause Agent"].isHittable { app.swipeUp() }
-        tap(app.buttons["Pause Agent"])
-        for _ in 0..<3 where !app.buttons["activity.protocol"].isHittable { app.swipeDown() }
+        tap(app.buttons["activity.pauseResume"])
+        for _ in 0..<3 where !app.buttons["activity.protocol"].isHittable { app.swipeUp() }
         tap(app.buttons["activity.protocol"])
         XCTAssertTrue(app.navigationBars["Protocol Details"].waitForExistence(timeout: 3))
         capture("40-asp-protocol-details")
@@ -122,7 +167,7 @@ final class GrantJourneyTests: XCTestCase {
         app.launch()
         tap(app.buttons["home.photos"])
         tap(app.buttons["photos.agentAccess"])
-        XCTAssertTrue(app.buttons["Resume Agent"].exists)
+        XCTAssertEqual(app.buttons["activity.pauseResume"].label, "Resume")
         for _ in 0..<3 where !app.buttons["activity.protocol"].isHittable { app.swipeUp() }
         tap(app.buttons["activity.protocol"])
         tap(app.buttons["protocol.grant"])
@@ -167,18 +212,33 @@ final class GrantJourneyTests: XCTestCase {
         capture("22-home-with-agent")
         tap(app.buttons["home.photos"])
         tap(app.buttons["photos.agentAccess"])
-        tap(app.buttons["Pause Agent"])
+        let taskControl = app.buttons["activity.pauseResume"]
+        XCTAssertTrue(taskControl.waitForExistence(timeout: 4))
+        XCTAssertEqual(taskControl.label, "Pause")
+        XCTAssertTrue(taskControl.isHittable)
+        XCTAssertGreaterThanOrEqual(taskControl.frame.height, 44)
+        XCTAssertLessThan(taskControl.frame.height, 65)
+        XCTAssertGreaterThan(taskControl.frame.width, taskControl.frame.height)
+        let live = app.descendants(matching: .any)["activity.systemStatus"].firstMatch
+        XCTAssertLessThanOrEqual(taskControl.frame.maxY, live.frame.minY)
+        let initialControl = taskControl.frame
+        tap(taskControl)
         XCTAssertTrue(app.staticTexts["Agent paused"].firstMatch.exists)
+        XCTAssertEqual(taskControl.label, "Resume")
+        XCTAssertEqual(taskControl.frame.size, initialControl.size)
+        XCTAssertEqual(taskControl.frame.midY, initialControl.midY, accuracy: 1)
+        XCTAssertEqual(taskControl.frame.midX, initialControl.midX, accuracy: 1)
         capture("06-access-paused")
         let progress = app.progressIndicators["activity.progress"]
         let pausedValue = progress.value as? String
-        tap(app.buttons["Resume Agent"])
-        XCTAssertTrue(app.buttons["Pause Agent"].waitForExistence(timeout: 3))
+        tap(taskControl)
+        XCTAssertEqual(taskControl.label, "Pause")
         let advancing = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
             (progress.value as? String) != pausedValue
         }, object: nil)
         XCTAssertEqual(XCTWaiter.wait(for: [advancing], timeout: 5), .completed)
         capture("07-active-grant")
+        for _ in 0..<2 where !app.buttons["activity.reviewDuplicates"].isHittable { app.swipeUp() }
         tap(app.buttons["activity.reviewDuplicates"])
         XCTAssertTrue(app.staticTexts["Move 12 photos to Trash?"].waitForExistence(timeout: 3))
         capture("08-approval")
@@ -302,9 +362,14 @@ final class GrantJourneyTests: XCTestCase {
         capture("55-bar-view-required")
         tap(app.buttons["photos.agentAccess"])
         XCTAssertTrue(app.staticTexts["View access required"].firstMatch.exists)
-        XCTAssertFalse(app.buttons["Resume"].exists)
+        XCTAssertFalse(app.buttons["activity.pauseResume"].exists)
+        let review = app.buttons["activity.reviewAccess"]
+        XCTAssertTrue(review.isHittable)
+        XCTAssertEqual(review.label, "Review Access")
+        XCTAssertLessThan(review.frame.height, 65)
+        XCTAssertGreaterThan(review.frame.width, review.frame.height)
         capture("15-view-access-required")
-        tap(app.buttons["Review Access"])
+        tap(review)
         XCTAssertTrue(app.buttons["Continue"].waitForExistence(timeout: 3))
     }
 
@@ -438,12 +503,20 @@ final class GrantJourneyTests: XCTestCase {
         tap(request)
         XCTAssertTrue(app.navigationBars["Agent Access"].waitForExistence(timeout: 4))
         XCTAssertTrue(app.staticTexts["All Photos · Today"].exists)
-        XCTAssertTrue(app.buttons["Resume Agent"].exists)
+        XCTAssertEqual(app.buttons["activity.pauseResume"].label, "Resume")
         XCTAssertFalse(app.buttons["grant.primary"].exists)
         tap(app.buttons["Close"])
         tap(app.buttons["photos.close"])
         tap(app.buttons["chat.close"])
-        XCTAssertTrue(app.buttons["home.pauseResume"].waitForExistence(timeout: 3))
+        let homeChat = app.buttons["home.skydive"]
+        XCTAssertTrue(homeChat.waitForExistence(timeout: 3))
+        XCTAssertEqual(homeChat.value as? String, "Agent paused")
+        XCTAssertFalse(app.buttons["home.pauseResume"].exists)
+        homeChat.press(forDuration: 1)
+        XCTAssertTrue(app.buttons["Resume Skydive"].firstMatch.waitForExistence(timeout: 3))
+        capture("72-home-quick-actions")
+        tap(app.buttons["Agent Access"].firstMatch)
+        XCTAssertTrue(app.navigationBars["Agent Access"].waitForExistence(timeout: 5))
     }
 
     func testNativeLiveActivityPauseResumeAndDeepLink() {
@@ -462,8 +535,7 @@ final class GrantJourneyTests: XCTestCase {
         }, object: nil)
         XCTAssertEqual(XCTWaiter.wait(for: [live], timeout: 8), .completed)
         capture("29-native-status")
-        for _ in 0..<2 where !app.buttons["Pause Agent"].isHittable { app.swipeUp() }
-        tap(app.buttons["Pause Agent"])
+        tap(app.buttons["activity.pauseResume"])
         XCUIDevice.shared.press(.home)
         let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
         XCTAssertTrue(springboard.wait(for: .runningForeground, timeout: 5))
@@ -487,7 +559,7 @@ final class GrantJourneyTests: XCTestCase {
         springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.045)).press(forDuration: 1.2)
         tap(springboard.buttons["Access"])
         XCTAssertTrue(app.navigationBars["Agent Access"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["Resume Agent"].exists)
+        XCTAssertEqual(app.buttons["activity.pauseResume"].label, "Resume")
         capture("33-native-deep-link")
         for _ in 0..<5 where !app.buttons["activity.revoke"].isHittable { app.swipeUp() }
         tap(app.buttons["activity.revoke"])
