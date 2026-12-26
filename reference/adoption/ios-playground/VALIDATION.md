@@ -8,17 +8,21 @@ directory, including explicit SYMROOT and OBJROOT overrides.
 ## Executed checks
 
 - `xcodebuild ... CODE_SIGNING_ALLOWED=NO build`: passed.
-- `xcodebuild ... -only-testing:AgentSurfacePlaygroundTests test`: 7 Swift
+- `xcodebuild ... -only-testing:AgentSurfacePlaygroundTests test`: 8 Swift
   Testing tests passed, covering scope composition, draft isolation,
-  pause/revoke, denied deletion, exact-once approval, expiry and reset.
+  pause/revoke, denied removal, exact-once move to Recently Deleted, expiry,
+  reset and lossless recovery after revocation.
 - `xcodebuild ... -only-testing:AgentSurfacePlaygroundUITests
   -parallel-testing-enabled NO test`: 2 UI tests passed, zero failures.
 - The UI journey opens Photos from the demo home, chooses Organize, changes
   the date scope and checks its count, applies the grant, pauses/resumes work,
-  approves the 12 selected duplicates, checks the resulting library count
-  and receipt, and revokes access.
+  moves the 12 selected duplicates to Recently Deleted, checks the resulting
+  library count and receipt, revokes access, restores all photos and checks
+  Activity Log. The five segmented controls are checked for equal width
+  and an aligned trailing edge.
 - A separate UI test selects dark appearance and opens the Grant sheet.
-  Twelve full-screen screenshots were captured as XCTest attachments.
+  Full-screen screenshots are captured as XCTest attachments, including the
+  compact Grant card, permissions, recovery and Activity Log.
 
 Visual review found a home-screen wallpaper/safe-area issue, a verbose scope
 footer and toolbar edges behind the expanded activity capsule. The wallpaper
@@ -27,14 +31,19 @@ bar hidden while the capsule is expanded. UI checks were repeated after fixes.
 
 ## Evidence and limits
 
-Local evidence includes build/test logs, `tests.xcresult`, `ui-final.xcresult`
-and the targeted follow-up `ui-polish.xcresult`,
-and exported screenshots. These generated artifacts are not checked into Git.
+Local evidence includes build/test logs, result bundles and exported screenshots.
+The refinement unit checks passed in `refinement.log`; the initial UI run
+failed and Xcode diagnostic collection was stopped after hanging. The dark
+appearance test passed in `refinement-ui.xcresult`. The recovery journey is
+recorded separately in `recovery-verified.xcresult`. Tests wait for hittability
+and scroll rows clear of the pinned footer before tapping. These generated artifacts are not checked into Git.
 Xcode's MCP integration required separate project approval, so interaction
 verification used command-line XCUITest instead.
 
 This verifies the sample's in-memory state model and simulator interaction.
-Physical iPhone installation, iPad layout, the complete accessibility matrix
-and older supported OS versions were not tested. No ASP protocol, external
+The refined build was installed and launched on the physical iPhone Air
+(iOS 27.3.1), signed by Egor Merkushev, using `devicectl`. Visual review was
+performed on simulator screenshots; physical-device appearance, iPad layout,
+the complete accessibility matrix and older supported OS versions were not tested. No ASP protocol, external
 authorization, cryptographic receipt or sandbox enforcement was exercised.
 The activity capsule is an in-app simulation, not an ActivityKit extension.

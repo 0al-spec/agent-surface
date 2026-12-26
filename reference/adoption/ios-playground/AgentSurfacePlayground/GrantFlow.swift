@@ -6,6 +6,7 @@ struct GrantFlow: View {
     let session: DemoSession
     @State private var draft: GrantDraft
     @State private var route: [GrantRoute] = []
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     init(session: DemoSession) {
         self.session = session
@@ -27,7 +28,9 @@ struct GrantFlow: View {
                 }
                 .toolbar { ToolbarItem(placement: .topBarTrailing) { SheetCloseButton() } }
         }
-        .presentationDetents([.large])
+        .presentationDetents(route.isEmpty && !dynamicTypeSize.isAccessibilitySize ? [.height(620)] : [.large])
+        .presentationBackground(.regularMaterial)
+        .presentationCornerRadius(38)
         .presentationDragIndicator(.visible)
     }
 }
@@ -39,8 +42,8 @@ struct QuickGrant: View {
 
     var body: some View {
         ScrollView {
-            VStack(spacing: 23) {
-                PassportHeader().padding(16)
+            VStack(spacing: 15) {
+                PassportHeader(compact: true).padding(12)
                     .background(.quaternary.opacity(0.4), in: .rect(cornerRadius: 22))
                 VStack(spacing: 9) {
                     Text("Allow access to Photos?").font(.title2.bold())
@@ -49,14 +52,14 @@ struct QuickGrant: View {
                 }
                 .multilineTextAlignment(.center)
                 PresetGrid(draft: $draft)
-                VStack(alignment: .leading, spacing: 12) {
+                VStack(alignment: .leading, spacing: 8) {
                     Text("Duration").font(.headline)
                     Picker("Duration", selection: $draft.duration) {
                         ForEach(GrantDuration.allCases) { duration in Text(duration.title).tag(duration) }
                     }.pickerStyle(.segmented)
                 }
             }
-            .padding(.horizontal, 22).padding(.top, 6).padding(.bottom, 16)
+            .padding(.horizontal, 22).padding(.top, 4).padding(.bottom, 16)
             .frame(maxWidth: 560).frame(maxWidth: .infinity)
         }
         .safeAreaInset(edge: .bottom) {
@@ -90,7 +93,7 @@ struct PresetButton: View {
         Button(action: action) {
             VStack(alignment: .leading, spacing: 8) {
                 HStack {
-                    Image(systemName: preset.symbol).font(.title2)
+                    Image(systemName: preset.symbol).font(.title3)
                     Spacer()
                     Image(systemName: "checkmark.circle.fill").font(.subheadline).opacity(selected ? 1 : 0)
                 }
@@ -99,8 +102,8 @@ struct PresetButton: View {
                 Text(preset.detail).font(.caption).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            .frame(maxWidth: .infinity, minHeight: 94, alignment: .leading)
-            .padding(15)
+            .frame(maxWidth: .infinity, minHeight: 68, alignment: .leading)
+            .padding(12)
             .background(selected ? Color.blue.opacity(0.1) : Color.secondary.opacity(0.08), in: .rect(cornerRadius: 22))
             .overlay { RoundedRectangle(cornerRadius: 22).strokeBorder(selected ? Color.blue : .clear, lineWidth: 2) }
             .contentShape(.rect(cornerRadius: 22))
@@ -126,7 +129,7 @@ struct PermissionEditor: View {
             } header: {
                 Text("Choose what requires your approval")
             } footer: {
-                Text("Ask requires your confirmation before an action is performed.")
+                Text("Ask requires your confirmation. Photos can only be moved to Recently Deleted, never permanently erased. Agent actions are recorded in Activity Log.")
             }
             Section {
                 NavigationLink(value: GrantRoute.scope) {
@@ -152,18 +155,26 @@ struct PermissionEditor: View {
 }
 
 struct PermissionRow: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     let action: PhotoAction
     @Binding var rule: AccessRule
     var body: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: 10) {
-                Label { Text(action.title).font(.subheadline) } icon: { Image(systemName: action.symbol).frame(width: 20) }
-                    .frame(minWidth: 114, alignment: .leading)
-                RulePicker(action: action, rule: $rule).frame(width: 166)
-            }
-            VStack(alignment: .leading, spacing: 8) {
-                Label { Text(action.title) } icon: { Image(systemName: action.symbol) }
-                RulePicker(action: action, rule: $rule)
+        Group {
+            if dynamicTypeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: 8) {
+                    Label { Text(action.title) } icon: { Image(systemName: action.symbol) }
+                    RulePicker(action: action, rule: $rule)
+                }
+            } else {
+                HStack(spacing: 12) {
+                    Label { Text(action.title).font(.subheadline) } icon: {
+                        Image(systemName: action.symbol).frame(width: 20)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                    RulePicker(action: action, rule: $rule).frame(width: 166)
+                }
+                .frame(maxWidth: .infinity)
             }
         }
         .padding(.vertical, 6)

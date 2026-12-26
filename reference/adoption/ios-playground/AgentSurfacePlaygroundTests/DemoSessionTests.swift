@@ -49,7 +49,7 @@ struct DemoSessionTests {
         #expect(session.photos.count == 36)
     }
 
-    @Test func approvalDeletesOnlyCapturedScopedDuplicatesOnce() {
+    @Test func approvalMovesOnlyCapturedScopedDuplicatesOnce() {
         let session = DemoSession()
         var draft = GrantDraft()
         draft.select(.organize)
@@ -59,6 +59,8 @@ struct DemoSessionTests {
         #expect(session.photos.count == 36)
         #expect(session.confirmDeletion())
         #expect(session.photos.count == 24)
+        #expect(session.recentlyDeleted.count == 12)
+        #expect(Set(session.photos.map(\.id)).isDisjoint(with: Set(session.recentlyDeleted.map(\.id))))
         #expect(session.photos.filter { $0.album == .weekends }.count == 12)
         #expect(!session.confirmDeletion())
         #expect(session.photos.count == 24)
@@ -91,7 +93,33 @@ struct DemoSessionTests {
         #expect(session.confirmDeletion())
         session.reset()
         #expect(session.photos.count == 36)
+        #expect(session.recentlyDeleted.isEmpty)
         #expect(session.receipts.isEmpty)
         #expect(session.grant == nil)
     }
+
+    @Test func restoreAfterRevocationPreservesPhotosAndJournal() {
+        let session = DemoSession()
+        var draft = GrantDraft()
+        draft.select(.organize)
+        session.issue(draft)
+        session.requestDeletion()
+        #expect(session.confirmDeletion())
+        let recoverable = session.recentlyDeleted
+        session.revoke()
+        session.restorePhotos([recoverable[0].id])
+        #expect(session.photos.contains(recoverable[0]))
+        #expect(session.recentlyDeleted.count == 11)
+        session.restorePhotos(Set(recoverable.map(\.id)))
+        #expect(session.photos == DemoPhoto.samples)
+        #expect(session.recentlyDeleted.isEmpty)
+        #expect(!session.isAuthorized)
+        #expect(session.receipts.contains { $0.title == "Moved 12 photos to Recently Deleted" })
+        #expect(session.receipts.first?.title == "Restored 11 photos")
+        let records = session.receipts.count
+        session.restorePhotos(Set(recoverable.map(\.id)))
+        #expect(session.photos == DemoPhoto.samples)
+        #expect(session.receipts.count == records)
+    }
+
 }

@@ -3,7 +3,7 @@
 A native SwiftUI iPhone demo of what application-specific agent delegation
 could feel like. A simulated home screen opens Photos, where a user chooses
 Skydive's permissions, scope and duration, watches its activity, approves a
-specific deletion, and revokes access.
+specific move to Recently Deleted, revokes access and restores photos.
 
 This is an **informative UI concept**, not an ASP implementation or conformance
 subject. Photos, Skydive, identity badges, activity receipts and the expandable
@@ -16,7 +16,9 @@ network requests. Its sample library is bundled and all mutable state is in memo
 
 Open `AgentSurfacePlayground.xcodeproj`, select the `AgentSurfacePlayground`
 scheme and an iPhone simulator, then Run. Requires Xcode with the iOS 26 SDK or
-newer. The app uses SwiftUI's system sheets, navigation, segmented pickers,
+newer. The initial Grant opens as a compact material card and expands for detailed
+permissions. Segmented controls share a fixed trailing column, with stacked
+rows at accessibility text sizes. The app uses SwiftUI's system sheets, navigation, segmented pickers,
 Liquid Glass buttons and a native tab-bar accessory. There are no dependencies.
 
 For a physical iPhone, choose your signing team in Xcode. The project does not
@@ -53,18 +55,22 @@ build; the example paths above are placeholders, not permission to bypass them.
    switch to Collections to explore the bundled library.
 2. Tap **Let Skydive help with Photos** above the tab bar.
 3. Select **Organize**, choose a duration, and Continue. This preset allows
-   viewing and album organization, denies editing/sharing, and asks before deletion.
+   viewing and album organization, denies editing/sharing, and asks before moving photos to Trash.
 4. Open **Photo Scope**. Combine an album, date and media type; optionally add
    Favorites. The matching count and thumbnails update. Apply Scope, then
    **Allow Access**. Cancel/back leaves uncommitted settings unchanged.
 5. Tap the black activity capsule to expand it. Pause/resume the progress or
    open Access. The capsule remains available when returning to the demo home.
 6. In **Agent Access**, choose **Review Duplicates**. Review the exact selected
-   photos, then approve or decline. Approval removes only those demo items;
+   photos, then approve or decline. Approval moves only those demo items to Recently Deleted;
    the activity history records the result. Read Only denies this action.
 7. Use **Edit Access** or **Revoke Access**. Revocation stops further work and
    invalidates pending approval. Completed effects remain in the sample library.
-8. Open **Settings** on the demo home to switch appearance, inspect About, or
+8. Open **Recently Deleted** from Photos options or Collections. Restore one
+   photo or all photos, including after revocation. Open **Activity Log** to
+   review the move, revocation and recovery. The agent has no permanent-delete
+   operation; resetting/relaunching clears this in-memory demonstration.
+9. Open **Settings** on the demo home to switch appearance, inspect About, or
    **Reset Demo**. Relaunching also resets the in-memory demo.
 
 The initial library has 36 items, of which 24 match Vacation + Today + Photos.
@@ -77,7 +83,7 @@ until revocation, reset or process exit; work advances only while the app is act
 
 The unit tests cover composed scope filters, draft isolation, pause/revoke,
 denied deletion, exact-once demo approval, expiry, replacement of a Grant and
-reset. They validate this UI state model only. They do not test protocol
+reset, plus lossless, repeat-safe recovery after revocation. They validate this UI state model only. They do not test protocol
 authorization, cryptographic evidence, sandboxing or interoperability.
 
 Visual/device validation is recorded separately in [VALIDATION.md](VALIDATION.md).

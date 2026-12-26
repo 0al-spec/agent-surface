@@ -14,7 +14,15 @@ final class GrantJourneyTests: XCTestCase {
         capture("03-grant")
         tap(app.buttons["Continue"])
         XCTAssertTrue(app.segmentedControls["permission.delete"].exists)
+        let selectors = ["view", "edit", "organize", "share", "delete"].map { app.segmentedControls["permission.\($0)"] }
+        for selector in selectors.dropFirst() {
+            XCTAssertEqual(selector.frame.maxX, selectors[0].frame.maxX, accuracy: 1)
+            XCTAssertEqual(selector.frame.width, selectors[0].frame.width, accuracy: 1)
+        }
         capture("04-permissions")
+        for _ in 0..<3 where app.buttons["permissions.scope"].frame.maxY >= app.buttons["Allow Access"].frame.minY {
+            app.swipeUp()
+        }
         tap(app.buttons["permissions.scope"])
         capture("05-scope")
         tap(app.buttons["scope.date"])
@@ -32,10 +40,12 @@ final class GrantJourneyTests: XCTestCase {
         tap(app.buttons["Access"])
         capture("07-active-grant")
         tap(app.buttons["activity.reviewDuplicates"])
-        XCTAssertTrue(app.staticTexts["Delete 12 photos?"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.staticTexts["Move 12 photos to Trash?"].waitForExistence(timeout: 3))
         capture("08-approval")
-        tap(app.buttons["Delete 12 Photos"])
-        XCTAssertTrue(app.staticTexts["Deleted 12 duplicates"].waitForExistence(timeout: 5))
+        tap(app.buttons["Move 12 to Trash"])
+        XCTAssertTrue(app.navigationBars["Agent Access"].waitForExistence(timeout: 5))
+        for _ in 0..<4 where !app.staticTexts["Moved 12 photos to Recently Deleted"].exists { app.swipeUp() }
+        XCTAssertTrue(app.staticTexts["Moved 12 photos to Recently Deleted"].exists)
         capture("09-after-approval")
         for _ in 0..<3 where !app.buttons["activity.revoke"].isHittable { app.swipeUp() }
         tap(app.buttons["activity.revoke"])
@@ -44,6 +54,18 @@ final class GrantJourneyTests: XCTestCase {
         XCTAssertTrue(app.buttons["agent.island"].waitForNonExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["24 items"].firstMatch.exists)
         capture("10-revoked")
+        tap(app.buttons["photos.options"])
+        tap(app.buttons["Recently Deleted"])
+        capture("13-recently-deleted")
+        tap(app.buttons["Restore All Photos"])
+        XCTAssertTrue(app.staticTexts["No Recently Deleted Photos"].waitForExistence(timeout: 3))
+        tap(app.buttons["Close"])
+        XCTAssertTrue(app.staticTexts["36 items"].firstMatch.exists)
+        tap(app.buttons["photos.options"])
+        tap(app.buttons["Activity Log"])
+        XCTAssertTrue(app.staticTexts["Restored 12 photos"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.staticTexts["Access revoked"].exists)
+        capture("14-activity-log")
     }
 
     func testDarkAppearanceGrant() {
@@ -62,12 +84,18 @@ final class GrantJourneyTests: XCTestCase {
 
     private func tap(_ element: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
         XCTAssertTrue(element.waitForExistence(timeout: 5), "Missing element: \(element)", file: file, line: line)
-        XCTAssertTrue(element.isHittable, "Element is not hittable: \(element)", file: file, line: line)
+        let ready = XCTNSPredicateExpectation(predicate: NSPredicate(format: "hittable == true"), object: element)
+        XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 8), .completed,
+                       "Element is not hittable: \(element)", file: file, line: line)
         element.tap()
     }
 
     private func capture(_ name: String) {
-        let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        let screenshot = XCUIScreen.main.screenshot()
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent(name + ".png")
+        try? screenshot.pngRepresentation.write(to: file)
+        print("SCREENSHOT: \(file.path)")
+        let attachment = XCTAttachment(screenshot: screenshot)
         attachment.name = name
         attachment.lifetime = .keepAlways
         add(attachment)

@@ -18,7 +18,7 @@ enum PhotoAction: String, CaseIterable, Identifiable {
         case .edit: "Edit Photos"
         case .organize: "Manage Albums"
         case .share: "Share Photos"
-        case .delete: "Delete Photos"
+        case .delete: "Move to Trash"
         }
     }
     var symbol: String {
@@ -47,7 +47,7 @@ enum GrantPreset: String, CaseIterable, Identifiable {
         switch self {
         case .readOnly: "View and search"
         case .organize: "Manage albums"
-        case .fullAccess: "Including share & delete"
+        case .fullAccess: "All available actions"
         case .custom: "Choose permissions"
         }
     }
@@ -156,7 +156,7 @@ enum RunState: Equatable {
 }
 
 enum DemoSheet: String, Identifiable {
-    case grant, activity, approval, about
+    case grant, activity, approval, about, history, trash
     var id: Self { self }
 }
 
@@ -164,6 +164,7 @@ enum DemoSheet: String, Identifiable {
 @MainActor @Observable
 final class DemoSession {
     var photos = DemoPhoto.samples
+    var recentlyDeleted: [DemoPhoto] = []
     var grant: GrantDraft?
     var state: RunState = .inactive
     var progress = 0
@@ -241,8 +242,13 @@ final class DemoSession {
 
     func togglePause() {
         guard isAuthorized else { return }
-        if state == .running { state = .paused }
-        else if state == .paused, grant?[rule: .view] == .allow, workTotal > 0 { state = .running }
+        if state == .running {
+            state = .paused
+            append("Agent paused", detail: "Paused by you.", symbol: "pause.circle", at: .now)
+        } else if state == .paused, grant?[rule: .view] == .allow, workTotal > 0 {
+            state = .running
+            append("Agent resumed", detail: "Resumed by you.", symbol: "play.circle", at: .now)
+        }
     }
 
     func revoke(at date: Date = .now) {
@@ -258,7 +264,7 @@ final class DemoSession {
         tickWithoutProgress()
         guard isAuthorized else { notice = "Grant access before asking Skydive to work with photos."; return }
         guard grant?[rule: .delete] != .deny else {
-            notice = "Deletion is denied by this Grant. Choose Edit Access to change it to Ask."
+            notice = "Moving photos to Trash is denied by this Grant. Choose Edit Access to change it to Ask."
             return
         }
         guard !duplicatePhotos.isEmpty else { notice = "No duplicates in the current Photo Scope."; return }
@@ -277,21 +283,32 @@ final class DemoSession {
             return false
         }
         let count = approvedPhotoIDs.count
+        recentlyDeleted.append(contentsOf: pendingPhotos)
         photos.removeAll { approvedPhotoIDs.contains($0.id) }
         approvedPhotoIDs = []
-        append("Deleted \(count) duplicates", detail: "Confirmed by you. Removed from the demo library only.", symbol: "trash", at: date)
+        append("Moved \(count) photos to Recently Deleted", detail: "Confirmed by you. Originals are kept in Recently Deleted and can be restored. Skydive cannot erase them permanently.", symbol: "trash", at: date)
         sheet = .activity
         return true
     }
 
     func declineDeletion() {
         approvedPhotoIDs = []
-        append("Deletion declined", detail: "No photos were changed.", symbol: "hand.raised", at: now)
+        append("Move to Trash declined", detail: "No photos were changed.", symbol: "hand.raised", at: now)
         sheet = .activity
+    }
+
+    func restorePhotos(_ ids: Set<Int>, at date: Date = .now) {
+        let restored = recentlyDeleted.filter { ids.contains($0.id) }
+        guard !restored.isEmpty else { return }
+        photos.append(contentsOf: restored)
+        photos.sort { $0.id < $1.id }
+        recentlyDeleted.removeAll { ids.contains($0.id) }
+        append("Restored \(restored.count) photos", detail: "Restored by you to their original albums. Agent access was not changed.", symbol: "arrow.uturn.backward", at: date)
     }
 
     func reset() {
         photos = DemoPhoto.samples
+        recentlyDeleted = []
         grant = nil
         state = .inactive
         progress = 0

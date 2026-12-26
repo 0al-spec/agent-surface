@@ -124,9 +124,15 @@ struct ActivitySheet: View {
                         if session.grant?[rule: .view] != .allow {
                             Text("Allow View Photos in Edit Access to start working.")
                         } else if session.grant?[rule: .delete] == .deny {
-                            Text("Deletion is currently denied. Edit Access to require approval instead.")
+                            Text("Moving photos to Trash is denied. Edit Access to require approval instead.")
                         }
                     }
+                }
+                Section {
+                    Label("Skydive cannot permanently erase photos.", systemImage: "arrow.uturn.backward.circle")
+                        .font(.subheadline)
+                    Button("Recently Deleted · \(session.recentlyDeleted.count) items") { session.sheet = .trash }
+                    Button("Open Activity Log", systemImage: "clock.arrow.circlepath") { session.sheet = .history }
                 }
                 Section("Recent activity") {
                     ForEach(session.receipts) { receipt in
@@ -243,7 +249,7 @@ struct ApprovalSheet: View {
                     PassportHeader(compact: true)
                     Image(systemName: "trash").font(.system(size: 34)).foregroundStyle(.red)
                     VStack(spacing: 10) {
-                        Text("Delete \(session.pendingPhotos.count) photos?").font(.title.bold())
+                        Text("Move \(session.pendingPhotos.count) photos to Trash?").font(.title.bold())
                         Text("Skydive identified these photos as duplicates.")
                             .font(.subheadline).foregroundStyle(.secondary)
                     }.multilineTextAlignment(.center)
@@ -263,7 +269,7 @@ struct ApprovalSheet: View {
             }
             .safeAreaInset(edge: .bottom) {
                 VStack(spacing: 13) {
-                    PrimaryAction(title: "Delete \(session.pendingPhotos.count) Photos", destructive: true,
+                    PrimaryAction(title: "Move \(session.pendingPhotos.count) to Trash", destructive: true,
                                   disabled: !session.isAuthorized || session.pendingPhotos.isEmpty) {
                         session.confirmDeletion()
                     }
@@ -283,12 +289,87 @@ struct ApprovalExplanation: View {
         HStack(alignment: .top, spacing: 12) {
             Image(systemName: "checkmark.shield").font(.title2)
             VStack(alignment: .leading, spacing: 5) {
-                Text(requiresApproval ? "Approval required" : "Review before deleting").font(.headline)
-                Text(requiresApproval ? "Your Agent Grant requires confirmation before deletion." : "Your Grant allows deletion. You can still review this action before continuing.")
+                Text(requiresApproval ? "Approval required · Recoverable" : "Recoverable change").font(.headline)
+                Text("Photos will move to Recently Deleted. You can restore them at any time in this demo. Skydive cannot erase them permanently. This action will be recorded in Activity Log.")
                     .font(.subheadline).foregroundStyle(.secondary)
             }
         }
         .padding(18).frame(maxWidth: .infinity, alignment: .leading)
         .background(.quaternary.opacity(0.4), in: .rect(cornerRadius: 22))
+    }
+}
+
+
+struct ActivityLogSheet: View {
+    let session: DemoSession
+    var body: some View {
+        NavigationStack {
+            List {
+                Section {
+                    Label("Your agent’s activity, in one place.", systemImage: "clock.arrow.circlepath")
+                    Text("Review access changes and completed actions. Photos moved to Recently Deleted can be restored, even after access is revoked.")
+                        .font(.subheadline).foregroundStyle(.secondary)
+                    Button("Open Recently Deleted") { session.sheet = .trash }
+                }
+                Section("This session") {
+                    if session.receipts.isEmpty {
+                        Text("No activity yet").foregroundStyle(.secondary)
+                    }
+                    ForEach(session.receipts) { receipt in
+                        NavigationLink { ReceiptDetail(receipt: receipt) } label: { ReceiptRow(receipt: receipt) }
+                    }
+                }
+            }
+            .navigationTitle("Activity Log")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .topBarTrailing) { SheetCloseButton() } }
+        }
+    }
+}
+
+struct RecentlyDeletedSheet: View {
+    let session: DemoSession
+    var body: some View {
+        NavigationStack {
+            List {
+                Section {
+                    Label("Recoverable, never erased by the agent", systemImage: "arrow.uturn.backward.circle")
+                        .font(.headline)
+                    Text("Restore photos to their original albums whenever you want. Skydive has no permission to permanently delete them.")
+                        .font(.subheadline).foregroundStyle(.secondary)
+                }
+                if session.recentlyDeleted.isEmpty {
+                    ContentUnavailableView("No Recently Deleted Photos", systemImage: "trash", description: Text("Photos moved here by Skydive will remain recoverable."))
+                } else {
+                    Section("\(session.recentlyDeleted.count) photos") {
+                        ForEach(session.recentlyDeleted) { photo in
+                            HStack(spacing: 12) {
+                                Image(photo.asset).resizable().scaledToFill()
+                                    .frame(width: 48, height: 48).clipShape(.rect(cornerRadius: 8))
+                                VStack(alignment: .leading, spacing: 3) {
+                                    Text(photo.name).font(.subheadline)
+                                    Text(photo.album.rawValue).font(.caption).foregroundStyle(.secondary)
+                                }
+                                Spacer()
+                                Button { session.restorePhotos([photo.id]) } label: {
+                                    Image(systemName: "arrow.uturn.backward")
+                                }.buttonStyle(.borderless)
+                                    .accessibilityLabel("Restore \(photo.name)")
+                            }
+                        }
+                    }
+                }
+            }
+            .navigationTitle("Recently Deleted")
+            .navigationBarTitleDisplayMode(.inline)
+            .safeAreaInset(edge: .bottom) {
+                if !session.recentlyDeleted.isEmpty {
+                    PrimaryAction(title: "Restore All Photos") {
+                        session.restorePhotos(Set(session.recentlyDeleted.map(\.id)))
+                    }.padding(.horizontal, 20).padding(.vertical, 12).background(.bar)
+                }
+            }
+            .toolbar { ToolbarItem(placement: .topBarTrailing) { SheetCloseButton() } }
+        }
     }
 }

@@ -26,9 +26,12 @@ struct PhotosScreen: View {
                     Button("Agent Access", systemImage: "checkmark.shield") {
                         session.sheet = session.isAuthorized ? .activity : .grant
                     }
+                    Button("Recently Deleted", systemImage: "trash") { session.sheet = .trash }
+                    Button("Activity Log", systemImage: "clock.arrow.circlepath") { session.sheet = .history }
                     Button("About this concept", systemImage: "info.circle") { session.sheet = .about }
                 } label: { Image(systemName: "ellipsis") }
                 .accessibilityLabel("Photos options")
+                .accessibilityIdentifier("photos.options")
             }
         }
         .sheet(item: $selectedPhoto) { photo in
@@ -132,6 +135,15 @@ struct PhotoCollections: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
                 Text("Your albums").font(.largeTitle.bold())
+                HStack {
+                    Button { session.sheet = .trash } label: {
+                        Label("Recently Deleted (\(session.recentlyDeleted.count))", systemImage: "trash")
+                    }
+                    Spacer()
+                    Button { session.sheet = .history } label: {
+                        Image(systemName: "clock.arrow.circlepath")
+                    }.accessibilityLabel("Activity Log")
+                }.buttonStyle(.glass)
                 ForEach([ScopeAlbum.vacation, .weekends]) { album in
                     NavigationLink {
                         ScrollView { PhotoGrid(photos: session.photos.filter { $0.album == album }, selection: $selection) }

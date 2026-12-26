@@ -49,6 +49,8 @@ struct DemoShell: View {
             case .activity: ActivitySheet(session: session)
             case .approval: ApprovalSheet(session: session)
             case .about: NavigationStack { AboutDemo() }
+            case .history: ActivityLogSheet(session: session)
+            case .trash: RecentlyDeletedSheet(session: session)
             }
         }
         .alert("Photos", isPresented: Binding(get: { session.notice != nil }, set: { if !$0 { session.notice = nil } })) {
