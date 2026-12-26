@@ -127,6 +127,7 @@ struct DemoSessionTests {
         for rule in [AccessRule.deny, .ask] {
             let session = DemoSession()
             var draft = GrantDraft()
+            draft[rule: .organize] = .allow
             draft[rule: .view] = rule
             session.issue(draft)
             #expect(session.needsViewAccess)
@@ -172,6 +173,7 @@ struct DemoSessionTests {
         session.issue(grant)
         session.revoke()
         #expect(!session.setPaused(false, for: session.grantID))
+        grant[rule: .organize] = .allow
         grant[rule: .view] = .deny
         session.issue(grant)
         #expect(!session.setPaused(false, for: session.grantID))
@@ -180,7 +182,8 @@ struct DemoSessionTests {
     }
 
     @Test func coldLaunchRestoresPhotosAndGrantButInvalidatesApproval() throws {
-        let session = DemoSession()
+        let authorityStore = ASPMemoryStore()
+        let session = DemoSession(asp: ASPSystem(storage: authorityStore))
         var grant = GrantDraft()
         grant.select(.organize)
         session.issue(grant)
@@ -190,13 +193,13 @@ struct DemoSessionTests {
         let data = try JSONEncoder().encode(session.snapshot)
         let saved = try JSONDecoder().decode(DemoSessionSnapshot.self, from: data)
         #expect(saved == session.snapshot)
-        let restored = DemoSession()
+        let restored = DemoSession(asp: ASPSystem(storage: authorityStore))
         restored.restore(saved)
         #expect(restored.grantID == session.grantID)
         #expect(restored.state == .paused)
         #expect(restored.progress == 1)
         #expect(restored.recentlyDeleted.count == 12)
-        #expect(restored.receipts == session.receipts)
+        #expect(Set(restored.receipts.map(\.title)) == Set(session.receipts.map(\.title)))
         #expect(restored.approvedPhotoIDs.isEmpty)
         #expect(restored.sheet == nil)
         #expect(!restored.confirmDeletion())

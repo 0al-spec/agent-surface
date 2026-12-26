@@ -147,6 +147,15 @@ struct PhotoCollections: View {
                         Image(systemName: "clock.arrow.circlepath")
                     }.accessibilityLabel("Activity Log")
                 }.buttonStyle(.glass)
+                if !session.organizedPhotos.isEmpty {
+                    NavigationLink {
+                        ScrollView { PhotoGrid(photos: session.organizedPhotos, selection: $selection) }
+                            .navigationTitle("Skydive Picks")
+                    } label: {
+                        AlbumCard(title: "Skydive Picks", asset: session.organizedPhotos.first?.asset ?? "Travel1",
+                                  count: session.organizedPhotos.count)
+                    }.buttonStyle(.plain)
+                }
                 ForEach([ScopeAlbum.vacation, .weekends]) { album in
                     NavigationLink {
                         ScrollView { PhotoGrid(photos: session.photos.filter { $0.album == album }, selection: $selection) }

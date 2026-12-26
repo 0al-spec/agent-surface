@@ -5,13 +5,19 @@ could feel like. A simulated home screen opens Photos, where a user chooses
 Skydive's permissions, scope and duration, watches its activity, approves a
 specific move to Recently Deleted, revokes access and restores photos.
 
-This is an **informative UI concept**, not an ASP implementation or conformance
-subject. Photos, Skydive, identity badges and activity receipts are simulated.
+The bundled Photos library and scripted Skydive agent now use an **executing
+local ASP slice**: consent-bound issuance, a runtime-held credential,
+application-side authorization and linked runtime/application receipts. It is
+an informative example of selected contracts, not a full ASP conformance or
+remote-agent isolation claim. [LOCAL-ASP.md](LOCAL-ASP.md) pins the source
+baseline, defines the local extensions and states the limits.
+
 Live Activities use a real ActivityKit / WidgetKit extension with Dynamic Island
-and Lock Screen presentations. There is no model invocation, credential handling
-or security enforcement. The application does not request photo-library access
-or make network requests. Its sample library is bundled; demo state is saved
-locally so system actions can reconnect to the same grant after a process restart.
+and Lock Screen presentations. The app does not request photo-library access,
+invoke a model or make network requests. Authority, effects and receipts are
+saved atomically in an AES-GCM sealed local store with a device-only Keychain
+key. The ordinary UserDefaults snapshot is presentation state, never authority.
+An old UI-only Grant requires fresh consent after updating.
 
 ## Open and run
 
@@ -22,7 +28,7 @@ stacks, native Large Titles and close buttons in the trailing toolbar. Closing r
 to the home screen without scaling the wallpaper. Agent access and progress
 are shared across both presentations.
 
-The Grant uses one persistent material card: its passport, close/back controls
+The Grant uses one persistent material card: its identity header
 and footer stay in a shared shell while the central content crossfades between
 overview, permissions and scope. The card expands for detail and contracts on
 return, without a navigation push. Back from scope discards unapplied filters;
@@ -52,10 +58,17 @@ xcodebuild -project AgentSurfacePlayground.xcodeproj \
   -derivedDataPath /path/to/build/DerivedData \
   SYMROOT=/path/to/build/DerivedData/Build/Products \
   OBJROOT=/path/to/build/DerivedData/Build/Intermediates.noindex \
-  CODE_SIGNING_ALLOWED=NO build
+  CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- build
 ```
 
-Use the same routing with `test` to run the Swift Testing and XCUITest suites. On the project
+Simulator builds need ad-hoc signing and the app's private Keychain entitlement;
+`CODE_SIGNING_ALLOWED=NO` produces an app that cannot open its authority store.
+No development account is needed for simulator ad-hoc signing. Device signing
+still uses the team selected by the developer.
+
+Use the same routing with `test` to run the Swift Testing and XCUITest suites.
+`-collect-test-diagnostics never` avoids slow simulator sysdiagnose collection;
+assertions, logs, screenshots and result bundles remain enabled. On the project
 owner's Mac, follow the global TB5 build/cache instructions before running a
 build; the example paths above are placeholders, not permission to bypass them.
 
@@ -84,15 +97,24 @@ build; the example paths above are placeholders, not permission to bypass them.
    photo or all photos, including after revocation. Open **Activity Log** to
    review the move, revocation and recovery. The agent has no permanent-delete
    operation; Reset Demo clears the saved demonstration.
-9. Open **Settings** on the demo home to switch appearance, inspect About, or
-   **Reset Demo**. Relaunching restores progress, grants, photos and the journal.
+9. Open **Agent Access → Protocol Details** to inspect the actual Grant and
+   Surface JSON. **Check Photo Scope** attempts an out-of-scope read through the
+   same runtime path and records its denial. **Export Evidence** saves public
+   documents and receipts without credentials. Open a journal entry to inspect
+   both receipts, the exact request/result and their verified hash bindings.
+10. **Collections → Skydive Picks** shows the album actually populated by
+    authorized Organize calls. Open **Settings** to switch appearance or Reset
+    Demo. Relaunch restores the sealed library/Grant/evidence, pauses work and
+    invalidates pending approvals; Resume uses a new session generation.
 
 The initial library has 36 items, of which 24 match Vacation + Today + Photos.
 Twelve of those are explicitly marked sample duplicates. Their repeated images
 are intentional. Dates are fixture metadata relative to the demo scenario,
-not EXIF values. Grant deadlines use the actual clock. A Session grant lasts
-until revocation or reset. A running task restored after process termination is
-paused rather than claiming work happened while the process was absent.
+not EXIF values. Grant deadlines use the actual clock. Session and 1 Hour grants
+have a one-hour upper bound; Today ends at local midnight, within 24 hours.
+Revocation, replacement or reset can end access sooner. A running task restored
+after process termination is paused rather than claiming work happened while
+the process was absent.
 
 ## Native Live Activity
 
@@ -121,12 +143,17 @@ local workflow. Sign both the app and extension with the same development team.
 
 ## Verification boundary
 
-The unit tests cover composed scope filters, draft isolation, pause/revoke,
-denied deletion, exact-once demo approval, expiry, replacement of a Grant and
-reset, lossless recovery after revocation, persisted-state restoration,
-grant-bound/idempotent Live Activity commands and background-time expiration.
-They validate this UI state model only. They do not test protocol
-authorization, cryptographic evidence, sandboxing or interoperability.
+The model/core tests cover fresh one-use consent, local identity signatures,
+credential/Grant/session/resource authorization, exact approval, idempotency,
+atomic effect persistence, canonical hashes, linked receipt verification and
+fail-closed restoration. UI scenarios exercise the complete consent / work /
+approval / revoke / recovery journey, native Live Activities, the protocol
+inspector, a real scope denial and preservation of the same Grant on relaunch.
+The independent Python checker also verifies a Swift-generated export.
+
+These checks exercise the selected local contracts. They do not establish
+cross-process isolation, producer authentication for unsigned exported receipts,
+network interoperability or complete ASP conformance.
 
 Visual/device validation is recorded separately in [VALIDATION.md](VALIDATION.md).
 This sample does not change any normative ASP module, registry or conformance claim.
@@ -137,3 +164,16 @@ See [ASSETS.md](ASSETS.md) for bundled photography sources and licensing.
 All UI is rendered with SwiftUI; screenshots of the original concepts are not
 embedded as interface elements. The agent mark is a neutral SF Symbol, not a
 claim of an official OpenAI application identity.
+
+## Inspect exported evidence independently
+
+```sh
+python3 scripts/verify-evidence.py fixtures/local-execution.json \
+  --verify-registration-signature
+```
+
+The Python verifier recomputes the selected ASP hashes and links independently
+of Swift; the optional signature check uses OpenSSL against the exported local
+registration public key. This verifies consistency and the registration's
+signature, not trust in that key, portable receipt authentication, live
+authority or conformance. The fixture was emitted by the Swift execution tests.

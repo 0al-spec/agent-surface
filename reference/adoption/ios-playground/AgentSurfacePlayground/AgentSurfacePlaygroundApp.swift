@@ -127,7 +127,7 @@ struct PassportHeader: View {
             AgentMark(size: compact ? 36 : 48)
             VStack(alignment: .leading, spacing: 3) {
                 Text("Skydive").font(compact ? .headline : .title3.bold())
-                Text("OpenAI · Agent Passport").font(.subheadline).foregroundStyle(.secondary)
+                Text("Local demo · ASP").font(.subheadline).foregroundStyle(.secondary)
             }
             Spacer(minLength: 4)
             Image(systemName: "checkmark.seal")
@@ -226,8 +226,9 @@ struct AboutDemo: View {
                 Text("What if agents had native permissions?").font(.title2.bold())
                 Text("Explore a home screen, a sample photo library and a complete Agent Grant journey. Everything happens inside this app.")
             }
-            Section("A UI playground") {
-                Text("Skydive, Photos, identity verification and receipts are simulated. Live Activities use the native iOS system surfaces. This is not an Apple or OpenAI product, an ASP implementation, or a security boundary.")
+            Section("An executing protocol demo") {
+                Text("Skydive and Photos use bundled sample data. Agent Grants are issued and enforced locally; each completed agent action has linked runtime and Photos receipts. Open Agent Access → Protocol Details to inspect or export them.")
+                Text("The local issuer, runtime and Photos share one app process. This demonstrates selected ASP contracts, not remote-agent isolation or full protocol conformance. Receipts are unsigned. The local agent identity is not verified by Apple or OpenAI.")
                 Text("The app never requests access to your photos, contacts or accounts. Changes affect only its bundled sample library. The demo keeps its state between launches; Reset Demo restores the samples and clears access and activity.")
             }
             Section("Photography") {

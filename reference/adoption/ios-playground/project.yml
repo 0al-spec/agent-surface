@@ -16,6 +16,11 @@ targets:
     type: application
     platform: iOS
     sources: [AgentSurfacePlayground, Shared]
+    entitlements:
+      path: AgentSurfacePlayground/AgentSurfacePlayground.entitlements
+      properties:
+        keychain-access-groups:
+          - $(AppIdentifierPrefix)$(PRODUCT_BUNDLE_IDENTIFIER)
     dependencies:
       - target: AgentSurfaceLiveActivity
         embed: true

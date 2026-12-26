@@ -6,7 +6,7 @@ import UIKit
 @MainActor
 final class DemoRuntime {
     static let shared = DemoRuntime()
-    let session = DemoSession()
+    let session: DemoSession
 
     private let store = DemoSessionStore()
     private let logger = Logger(subsystem: "org.zeroal.AgentSurfacePlayground", category: "LiveActivity")
@@ -19,12 +19,15 @@ final class DemoRuntime {
     private var lastContent: AgentActivityAttributes.ContentState?
 
     private init() {
+        do { session = DemoSession(asp: ASPSystem(storage: try ASPSealedStore())) }
+        catch { session = DemoSession(asp: ASPSystem(storage: ASPUnavailableStore())) }
         #if DEBUG
         let reset = ProcessInfo.processInfo.arguments.contains("--reset-demo")
         #else
         let reset = false
         #endif
-        if !reset, let saved = store.load() { session.restore(saved) }
+        if reset { session.reset() }
+        else if let saved = store.load() { session.restore(saved) }
         session.didChange = { [weak self] in self?.sessionChanged() }
     }
 

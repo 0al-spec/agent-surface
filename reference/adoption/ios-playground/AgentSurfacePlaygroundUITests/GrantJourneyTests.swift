@@ -2,6 +2,54 @@ import XCTest
 
 @MainActor
 final class GrantJourneyTests: XCTestCase {
+    func testExecutingASPGrantAndReceiptInspector() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["--reset-demo"]
+        app.launch()
+        tap(app.buttons["home.skydive"])
+        tap(app.buttons["preset.organize"])
+        tap(app.buttons["Continue"])
+        tap(app.buttons["Allow Access"])
+        tap(app.buttons["photos.agentAccess"])
+        for _ in 0..<3 where !app.buttons["Pause Agent"].isHittable { app.swipeUp() }
+        tap(app.buttons["Pause Agent"])
+        for _ in 0..<3 where !app.buttons["activity.protocol"].isHittable { app.swipeDown() }
+        tap(app.buttons["activity.protocol"])
+        XCTAssertTrue(app.navigationBars["Protocol Details"].waitForExistence(timeout: 3))
+        capture("40-asp-protocol-details")
+        tap(app.buttons["protocol.grant"])
+        let grantJSON = app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "grant_hash")).firstMatch
+        XCTAssertTrue(grantJSON.exists)
+        let issuedDocument = grantJSON.label
+        capture("41-asp-issued-grant")
+        tap(app.navigationBars["Agent Grant"].buttons.element(boundBy: 0))
+        for _ in 0..<4 where !app.buttons["protocol.checkScope"].isHittable { app.swipeUp() }
+        tap(app.buttons["protocol.checkScope"])
+        XCTAssertTrue(app.staticTexts["protocol.scopeResult"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.staticTexts["protocol.scopeResult"].label.contains("outside this Grant"))
+        capture("42-asp-scope-denial")
+        tap(app.navigationBars["Protocol Details"].buttons.element(boundBy: 0))
+        for _ in 0..<5 where !app.staticTexts["Blocked · resource out of scope"].isHittable { app.swipeUp() }
+        tap(app.staticTexts["Blocked · resource out of scope"])
+        XCTAssertTrue(app.staticTexts["Hashes and bindings verified"].waitForExistence(timeout: 3))
+        capture("43-asp-denial-evidence")
+        tap(app.buttons["Runtime Receipt"])
+        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "resource_out_of_scope")).firstMatch.exists)
+        capture("44-asp-runtime-receipt")
+        app.terminate()
+        app.launchArguments = []
+        app.launch()
+        tap(app.buttons["home.photos"])
+        tap(app.buttons["photos.agentAccess"])
+        XCTAssertTrue(app.buttons["Resume Agent"].exists)
+        for _ in 0..<3 where !app.buttons["activity.protocol"].isHittable { app.swipeUp() }
+        tap(app.buttons["activity.protocol"])
+        tap(app.buttons["protocol.grant"])
+        XCTAssertEqual(app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "grant_hash")).firstMatch.label, issuedDocument)
+        capture("45-asp-grant-after-relaunch")
+    }
+
     func testGrantApprovalAndRevocationJourney() {
         continueAfterFailure = false
         let app = XCUIApplication()
@@ -161,6 +209,7 @@ final class GrantJourneyTests: XCTestCase {
         app.launch()
         tap(app.buttons["home.photos"])
         tap(app.buttons["photos.agentAccess"])
+        tap(app.buttons["preset.organize"])
         tap(app.buttons["Continue"])
         tap(app.segmentedControls["permission.view"].buttons["Deny"])
         tap(app.buttons["Allow Access"])

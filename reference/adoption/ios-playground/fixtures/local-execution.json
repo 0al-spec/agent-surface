@@ -1,0 +1,1021 @@
+{
+  "assurance" : "Local execution and hash/link verification. Unsigned receipts; no independent producer authentication or network interoperability claim.",
+  "exchanges" : [
+    {
+      "app_receipt" : {
+        "action_id" : "photos.add-to-agent-album",
+        "actor_agent" : {
+          "agent_id" : "org.zeroal.playground.skydive",
+          "identity_evidence_hash" : "sha-256:1KzW4VwXAaGMnotsFA-Wnr4YE3X25ovK9oyDQwxX2Jg"
+        },
+        "actual_effects" : [
+          {
+            "boundary" : "internal",
+            "domain" : "data",
+            "effect_id" : "photos.add-to-agent-album",
+            "operation" : "update",
+            "resource_keys" : [
+              "photo:0"
+            ],
+            "resource_type" : "demo.photo",
+            "reversibility" : "irreversible",
+            "visibility" : "private"
+          }
+        ],
+        "actual_effects_hash" : "sha-256:_mL6hbgtwX2YHwD8kzr94Be8BTfMGCgv-NqOzVmssCs",
+        "app_id" : "org.zeroal.photos-playground",
+        "effect_outcome" : "applied",
+        "execution" : {
+          "execution_id" : "79c5182d-155c-4efd-8eed-4389feda30a5",
+          "mode" : "commit"
+        },
+        "execution_hash" : "sha-256:nL3KhT89Xx_L-zgcxeu5ZMcztHYuE6sD48rYFPSEJzY",
+        "grant_hash" : "sha-256:wLEbhWswE3nYQvsQrAzK8mtXE5AN0bkFtvrym7FBL2Y",
+        "grant_id" : "d4a3a88a-ff34-4a38-abad-edcc9ee995dc",
+        "idempotency_key" : "7b5efcde-7e51-4a96-913e-90c9a47476f8",
+        "input_hash" : "sha-256:ytmMFoH35cHcz81mMhfiRxLgRI6T6MrGy7wEvZZxn8g",
+        "output_hash" : "sha-256:jeA1ZICfMQhs4r_06oybXM3O0JMAkU9nHwe2zMe0LtA",
+        "parent_receipt_hash" : "sha-256:u9opCvuv708EQHe0AiigbABMLuGCWgm1trRVMhx54Mk",
+        "policy_decision" : {
+          "decision_id" : "5831f328-9610-4443-8ada-374650f338cd",
+          "enforcer" : {
+            "id" : "org.zeroal.photos-playground",
+            "type" : "application"
+          },
+          "evaluated_at" : "2027-01-15T08:00:00Z",
+          "matched_rules" : [
+            "exact-grant-and-resource-binding"
+          ],
+          "outcome" : "allow",
+          "policy" : {
+            "id" : "https://github.com/0al-spec/agent-surface/reference/adoption/ios-playground/profiles/local-v1",
+            "version" : "1"
+          },
+          "policy_decision_hash" : "sha-256:pj3_1pusR8bGUQYUpB9Y8F_gsEGn-MNKEZMg1nN8G6o",
+          "reason_code" : "grant_authorized",
+          "safe_to_show" : "The action is within the current Grant.",
+          "type" : "policy.decision"
+        },
+        "policy_decision_hash" : "sha-256:pj3_1pusR8bGUQYUpB9Y8F_gsEGn-MNKEZMg1nN8G6o",
+        "receipt_hash" : "sha-256:YkSVGLhzg9dMnwKA0Cy34rxm5ZVSzGKSNkpe-jkxehk",
+        "receipt_id" : "96ac48e7-a1b7-4a47-b141-e3ddb9f2363c",
+        "receipt_type" : "app",
+        "result" : "success",
+        "runtime" : {
+          "runtime_id" : "org.zeroal.playground.runtime"
+        },
+        "session_generation" : 2,
+        "session_id" : "7f3ab7a5-c3c4-403b-9028-4c383ff47a4d",
+        "span_id" : "e4b02c63a5514e9f",
+        "subject" : {
+          "user" : "local-device-owner"
+        },
+        "surface_hash" : "sha-256:Xt52dQdw2Ex6yuybdRD7bsEWdQmUYF-QmjZY0KWzncc",
+        "surface_version" : "1.0.0",
+        "timestamp" : "2027-01-15T08:00:00Z",
+        "trace_id" : "240d42d429904f7fb1f9cb0ac35fa3c6"
+      },
+      "request" : {
+        "payload" : {
+          "action_id" : "photos.add-to-agent-album",
+          "execution" : {
+            "execution_id" : "79c5182d-155c-4efd-8eed-4389feda30a5",
+            "mode" : "commit"
+          },
+          "execution_hash" : "sha-256:nL3KhT89Xx_L-zgcxeu5ZMcztHYuE6sD48rYFPSEJzY",
+          "grant_hash" : "sha-256:wLEbhWswE3nYQvsQrAzK8mtXE5AN0bkFtvrym7FBL2Y",
+          "grant_id" : "d4a3a88a-ff34-4a38-abad-edcc9ee995dc",
+          "idempotency_key" : "7b5efcde-7e51-4a96-913e-90c9a47476f8",
+          "input" : {
+            "photo_ids" : [
+              0
+            ]
+          },
+          "input_hash" : "sha-256:ytmMFoH35cHcz81mMhfiRxLgRI6T6MrGy7wEvZZxn8g",
+          "parent_receipt_hash" : "sha-256:u9opCvuv708EQHe0AiigbABMLuGCWgm1trRVMhx54Mk",
+          "session_generation" : 2,
+          "session_id" : "7f3ab7a5-c3c4-403b-9028-4c383ff47a4d",
+          "span_id" : "a862c739288340f6",
+          "surface_hash" : "sha-256:Xt52dQdw2Ex6yuybdRD7bsEWdQmUYF-QmjZY0KWzncc",
+          "trace_id" : "240d42d429904f7fb1f9cb0ac35fa3c6"
+        },
+        "type" : "action.request"
+      },
+      "response" : {
+        "payload" : {
+          "action_id" : "photos.add-to-agent-album",
+          "actual_effects" : [
+            {
+              "boundary" : "internal",
+              "domain" : "data",
+              "effect_id" : "photos.add-to-agent-album",
+              "operation" : "update",
+              "resource_keys" : [
+                "photo:0"
+              ],
+              "resource_type" : "demo.photo",
+              "reversibility" : "irreversible",
+              "visibility" : "private"
+            }
+          ],
+          "actual_effects_hash" : "sha-256:_mL6hbgtwX2YHwD8kzr94Be8BTfMGCgv-NqOzVmssCs",
+          "effect_outcome" : "applied",
+          "execution" : {
+            "execution_id" : "79c5182d-155c-4efd-8eed-4389feda30a5",
+            "mode" : "commit"
+          },
+          "execution_hash" : "sha-256:nL3KhT89Xx_L-zgcxeu5ZMcztHYuE6sD48rYFPSEJzY",
+          "grant_hash" : "sha-256:wLEbhWswE3nYQvsQrAzK8mtXE5AN0bkFtvrym7FBL2Y",
+          "grant_id" : "d4a3a88a-ff34-4a38-abad-edcc9ee995dc",
+          "idempotency_key" : "7b5efcde-7e51-4a96-913e-90c9a47476f8",
+          "input_hash" : "sha-256:ytmMFoH35cHcz81mMhfiRxLgRI6T6MrGy7wEvZZxn8g",
+          "output" : {
+            "count" : 1,
+            "operation" : "photos.add-to-agent-album",
+            "photo_ids" : [
+              0
+            ],
+            "revision" : 1
+          },
+          "output_hash" : "sha-256:jeA1ZICfMQhs4r_06oybXM3O0JMAkU9nHwe2zMe0LtA",
+          "receipt_hash" : "sha-256:YkSVGLhzg9dMnwKA0Cy34rxm5ZVSzGKSNkpe-jkxehk",
+          "receipt_id" : "96ac48e7-a1b7-4a47-b141-e3ddb9f2363c",
+          "result" : "success",
+          "session_generation" : 2,
+          "session_id" : "7f3ab7a5-c3c4-403b-9028-4c383ff47a4d",
+          "span_id" : "e4b02c63a5514e9f",
+          "surface_hash" : "sha-256:Xt52dQdw2Ex6yuybdRD7bsEWdQmUYF-QmjZY0KWzncc",
+          "trace_id" : "240d42d429904f7fb1f9cb0ac35fa3c6"
+        },
+        "type" : "action.result"
+      },
+      "runtime_receipt" : {
+        "action_id" : "photos.add-to-agent-album",
+        "actor_agent" : {
+          "agent_id" : "org.zeroal.playground.skydive",
+          "identity_evidence_hash" : "sha-256:1KzW4VwXAaGMnotsFA-Wnr4YE3X25ovK9oyDQwxX2Jg"
+        },
+        "app_id" : "org.zeroal.photos-playground",
+        "execution" : {
+          "execution_id" : "79c5182d-155c-4efd-8eed-4389feda30a5",
+          "mode" : "commit"
+        },
+        "execution_hash" : "sha-256:nL3KhT89Xx_L-zgcxeu5ZMcztHYuE6sD48rYFPSEJzY",
+        "grant_hash" : "sha-256:wLEbhWswE3nYQvsQrAzK8mtXE5AN0bkFtvrym7FBL2Y",
+        "grant_id" : "d4a3a88a-ff34-4a38-abad-edcc9ee995dc",
+        "idempotency_key" : "7b5efcde-7e51-4a96-913e-90c9a47476f8",
+        "input_hash" : "sha-256:ytmMFoH35cHcz81mMhfiRxLgRI6T6MrGy7wEvZZxn8g",
+        "policy_decision" : {
+          "decision_id" : "05bafaf5-680f-43cb-9d41-f5ac1f9e4852",
+          "enforcer" : {
+            "id" : "org.zeroal.playground.runtime",
+            "type" : "runtime"
+          },
+          "evaluated_at" : "2027-01-15T08:00:00Z",
+          "matched_rules" : [
+            "exact-grant-and-resource-binding"
+          ],
+          "outcome" : "allow",
+          "policy" : {
+            "id" : "https://github.com/0al-spec/agent-surface/reference/adoption/ios-playground/profiles/local-v1",
+            "version" : "1"
+          },
+          "policy_decision_hash" : "sha-256:uOwSDqYf_Qww2yYojoL21rfO7pwKqirgFaoGmxFLp78",
+          "reason_code" : "grant_authorized",
+          "safe_to_show" : "The action is within the current Grant.",
+          "type" : "policy.decision"
+        },
+        "policy_decision_hash" : "sha-256:uOwSDqYf_Qww2yYojoL21rfO7pwKqirgFaoGmxFLp78",
+        "receipt_hash" : "sha-256:u9opCvuv708EQHe0AiigbABMLuGCWgm1trRVMhx54Mk",
+        "receipt_id" : "4171d541-a866-4e27-81bc-ef0633b61067",
+        "receipt_type" : "runtime",
+        "result" : "authorized_for_forwarding",
+        "runtime" : {
+          "runtime_id" : "org.zeroal.playground.runtime"
+        },
+        "session_generation" : 2,
+        "session_id" : "7f3ab7a5-c3c4-403b-9028-4c383ff47a4d",
+        "span_id" : "a862c739288340f6",
+        "subject" : {
+          "user" : "local-device-owner"
+        },
+        "surface_hash" : "sha-256:Xt52dQdw2Ex6yuybdRD7bsEWdQmUYF-QmjZY0KWzncc",
+        "surface_version" : "1.0.0",
+        "timestamp" : "2027-01-15T08:00:00Z",
+        "trace_id" : "240d42d429904f7fb1f9cb0ac35fa3c6"
+      }
+    },
+    {
+      "request" : {
+        "payload" : {
+          "action_id" : "photos.read",
+          "execution" : {
+            "execution_id" : "f9ac0dbc-b120-4637-9ce0-9c0194f350bc",
+            "mode" : "read"
+          },
+          "execution_hash" : "sha-256:GRp87UeHBc-IMLC-abyc5zdX99kbpB1fnVtLDIhrI-U",
+          "grant_hash" : "sha-256:wLEbhWswE3nYQvsQrAzK8mtXE5AN0bkFtvrym7FBL2Y",
+          "grant_id" : "d4a3a88a-ff34-4a38-abad-edcc9ee995dc",
+          "idempotency_key" : "d4a58ce8-c109-4669-9568-a404fee9fb2a",
+          "input" : {
+            "photo_ids" : [
+              25
+            ]
+          },
+          "input_hash" : "sha-256:Q9eaTn1OJNggwm-EQShSr4cuiY0W2ZdOWFqHSSbFltc",
+          "parent_receipt_hash" : "sha-256:K5QqL2GKqQCtwPmy_tdqAH3tTVB9PJB_xMa6WmsaN4s",
+          "session_generation" : 2,
+          "session_id" : "7f3ab7a5-c3c4-403b-9028-4c383ff47a4d",
+          "span_id" : "a55b441dd0d54a70",
+          "surface_hash" : "sha-256:Xt52dQdw2Ex6yuybdRD7bsEWdQmUYF-QmjZY0KWzncc",
+          "trace_id" : "70c4496f8c764f8ab6f2a2a2fb80d370"
+        },
+        "type" : "action.request"
+      },
+      "response" : {
+        "payload" : {
+          "code" : "resource_out_of_scope",
+          "effect_outcome" : "not_applied"
+        },
+        "type" : "action.error"
+      },
+      "runtime_receipt" : {
+        "action_id" : "photos.read",
+        "actor_agent" : {
+          "agent_id" : "org.zeroal.playground.skydive",
+          "identity_evidence_hash" : "sha-256:1KzW4VwXAaGMnotsFA-Wnr4YE3X25ovK9oyDQwxX2Jg"
+        },
+        "app_id" : "org.zeroal.photos-playground",
+        "execution" : {
+          "execution_id" : "f9ac0dbc-b120-4637-9ce0-9c0194f350bc",
+          "mode" : "read"
+        },
+        "execution_hash" : "sha-256:GRp87UeHBc-IMLC-abyc5zdX99kbpB1fnVtLDIhrI-U",
+        "grant_hash" : "sha-256:wLEbhWswE3nYQvsQrAzK8mtXE5AN0bkFtvrym7FBL2Y",
+        "grant_id" : "d4a3a88a-ff34-4a38-abad-edcc9ee995dc",
+        "idempotency_key" : "d4a58ce8-c109-4669-9568-a404fee9fb2a",
+        "input_hash" : "sha-256:Q9eaTn1OJNggwm-EQShSr4cuiY0W2ZdOWFqHSSbFltc",
+        "policy_decision" : {
+          "decision_id" : "bf0aebbb-4aba-4926-9c7a-041da961777d",
+          "enforcer" : {
+            "id" : "org.zeroal.playground.runtime",
+            "type" : "runtime"
+          },
+          "evaluated_at" : "2027-01-15T08:00:00Z",
+          "matched_rules" : [
+            "resource_out_of_scope"
+          ],
+          "outcome" : "deny",
+          "policy" : {
+            "id" : "https://github.com/0al-spec/agent-surface/reference/adoption/ios-playground/profiles/local-v1",
+            "version" : "1"
+          },
+          "policy_decision_hash" : "sha-256:Gnt3O8oPuHVVUlVmuqhoCIkhIRqH7C-IcGgWaoaaju0",
+          "reason_code" : "resource_out_of_scope",
+          "safe_to_show" : "The action was not authorized: resource_out_of_scope.",
+          "type" : "policy.decision"
+        },
+        "policy_decision_hash" : "sha-256:Gnt3O8oPuHVVUlVmuqhoCIkhIRqH7C-IcGgWaoaaju0",
+        "receipt_hash" : "sha-256:K5QqL2GKqQCtwPmy_tdqAH3tTVB9PJB_xMa6WmsaN4s",
+        "receipt_id" : "ee4e949a-81c7-40d3-ac38-7da2953b8f41",
+        "receipt_type" : "runtime",
+        "result" : "denied",
+        "runtime" : {
+          "runtime_id" : "org.zeroal.playground.runtime"
+        },
+        "session_generation" : 2,
+        "session_id" : "7f3ab7a5-c3c4-403b-9028-4c383ff47a4d",
+        "span_id" : "a55b441dd0d54a70",
+        "subject" : {
+          "user" : "local-device-owner"
+        },
+        "surface_hash" : "sha-256:Xt52dQdw2Ex6yuybdRD7bsEWdQmUYF-QmjZY0KWzncc",
+        "surface_version" : "1.0.0",
+        "timestamp" : "2027-01-15T08:00:00Z",
+        "trace_id" : "70c4496f8c764f8ab6f2a2a2fb80d370"
+      }
+    },
+    {
+      "app_receipt" : {
+        "action_id" : "photos.move-to-trash",
+        "actor_agent" : {
+          "agent_id" : "org.zeroal.playground.skydive",
+          "identity_evidence_hash" : "sha-256:1KzW4VwXAaGMnotsFA-Wnr4YE3X25ovK9oyDQwxX2Jg"
+        },
+        "actual_effects" : [
+          {
+            "boundary" : "internal",
+            "domain" : "data",
+            "effect_id" : "photos.move-to-trash",
+            "operation" : "update",
+            "resource_keys" : [
+              "photo:1",
+              "photo:3"
+            ],
+            "resource_type" : "demo.photo",
+            "reversibility" : "irreversible",
+            "visibility" : "private"
+          }
+        ],
+        "actual_effects_hash" : "sha-256:MZgPA8NwQTJKOTdlBrT95pXnRPi4mvnA9VU3wJu0sXk",
+        "app_id" : "org.zeroal.photos-playground",
+        "approval" : {
+          "approval_id" : "0c37ed37-5339-401c-ae95-472e753f9c27"
+        },
+        "effect_outcome" : "applied",
+        "execution" : {
+          "execution_id" : "62978d0b-6a0d-4d44-846d-99e6498c4933",
+          "mode" : "commit"
+        },
+        "execution_hash" : "sha-256:3wVE5EB4UFvruBGF94d64zio7karjq2IKifA7Z4R7DE",
+        "grant_hash" : "sha-256:wLEbhWswE3nYQvsQrAzK8mtXE5AN0bkFtvrym7FBL2Y",
+        "grant_id" : "d4a3a88a-ff34-4a38-abad-edcc9ee995dc",
+        "idempotency_key" : "4497f746-b0f6-43e0-8179-653ef688a1ff",
+        "input_hash" : "sha-256:5FxpKNqPL8PfqPJFvINBnz7yTZFyb-cBLc_Ra2i0ZkY",
+        "output_hash" : "sha-256:eHRmLOU0kkMFwt5V5DcwWwuUc_RDgHgfkRu10cYCy5Q",
+        "parent_receipt_hash" : "sha-256:ZtWRy5ok0oAx0ZE6ybv7yI7ffbBfkW2R93_JzANX8xI",
+        "policy_decision" : {
+          "decision_id" : "7fe67f12-d22d-4489-a32f-96f712cd50f2",
+          "enforcer" : {
+            "id" : "org.zeroal.photos-playground",
+            "type" : "application"
+          },
+          "evaluated_at" : "2027-01-15T08:00:00Z",
+          "matched_rules" : [
+            "exact-grant-and-resource-binding"
+          ],
+          "outcome" : "allow",
+          "policy" : {
+            "id" : "https://github.com/0al-spec/agent-surface/reference/adoption/ios-playground/profiles/local-v1",
+            "version" : "1"
+          },
+          "policy_decision_hash" : "sha-256:tfz2cw5BsuF7DqrgoJ7t-2qgJtm97n_7DmkJqzx-Gbk",
+          "reason_code" : "grant_authorized",
+          "safe_to_show" : "The action is within the current Grant.",
+          "type" : "policy.decision"
+        },
+        "policy_decision_hash" : "sha-256:tfz2cw5BsuF7DqrgoJ7t-2qgJtm97n_7DmkJqzx-Gbk",
+        "receipt_hash" : "sha-256:7y9Oawjre-Fw4DCtZrWcblT9EOT9zQIlUKm9Vg0KELc",
+        "receipt_id" : "3b3ac40c-66f7-406e-b10a-5894aa678e47",
+        "receipt_type" : "app",
+        "result" : "success",
+        "runtime" : {
+          "runtime_id" : "org.zeroal.playground.runtime"
+        },
+        "session_generation" : 2,
+        "session_id" : "7f3ab7a5-c3c4-403b-9028-4c383ff47a4d",
+        "span_id" : "9aa8d3dfc10c494d",
+        "subject" : {
+          "user" : "local-device-owner"
+        },
+        "surface_hash" : "sha-256:Xt52dQdw2Ex6yuybdRD7bsEWdQmUYF-QmjZY0KWzncc",
+        "surface_version" : "1.0.0",
+        "timestamp" : "2027-01-15T08:00:00Z",
+        "trace_id" : "97095b2abffb4917a0240a3c54e3dba8"
+      },
+      "request" : {
+        "payload" : {
+          "action_id" : "photos.move-to-trash",
+          "approval" : {
+            "approval_id" : "0c37ed37-5339-401c-ae95-472e753f9c27"
+          },
+          "execution" : {
+            "execution_id" : "62978d0b-6a0d-4d44-846d-99e6498c4933",
+            "mode" : "commit"
+          },
+          "execution_hash" : "sha-256:3wVE5EB4UFvruBGF94d64zio7karjq2IKifA7Z4R7DE",
+          "grant_hash" : "sha-256:wLEbhWswE3nYQvsQrAzK8mtXE5AN0bkFtvrym7FBL2Y",
+          "grant_id" : "d4a3a88a-ff34-4a38-abad-edcc9ee995dc",
+          "idempotency_key" : "4497f746-b0f6-43e0-8179-653ef688a1ff",
+          "input" : {
+            "photo_ids" : [
+              1,
+              3
+            ]
+          },
+          "input_hash" : "sha-256:5FxpKNqPL8PfqPJFvINBnz7yTZFyb-cBLc_Ra2i0ZkY",
+          "parent_receipt_hash" : "sha-256:ZtWRy5ok0oAx0ZE6ybv7yI7ffbBfkW2R93_JzANX8xI",
+          "session_generation" : 2,
+          "session_id" : "7f3ab7a5-c3c4-403b-9028-4c383ff47a4d",
+          "span_id" : "2d927c8cd2fb48e6",
+          "surface_hash" : "sha-256:Xt52dQdw2Ex6yuybdRD7bsEWdQmUYF-QmjZY0KWzncc",
+          "trace_id" : "97095b2abffb4917a0240a3c54e3dba8"
+        },
+        "type" : "action.request"
+      },
+      "response" : {
+        "payload" : {
+          "action_id" : "photos.move-to-trash",
+          "actual_effects" : [
+            {
+              "boundary" : "internal",
+              "domain" : "data",
+              "effect_id" : "photos.move-to-trash",
+              "operation" : "update",
+              "resource_keys" : [
+                "photo:1",
+                "photo:3"
+              ],
+              "resource_type" : "demo.photo",
+              "reversibility" : "irreversible",
+              "visibility" : "private"
+            }
+          ],
+          "actual_effects_hash" : "sha-256:MZgPA8NwQTJKOTdlBrT95pXnRPi4mvnA9VU3wJu0sXk",
+          "approval" : {
+            "approval_id" : "0c37ed37-5339-401c-ae95-472e753f9c27"
+          },
+          "effect_outcome" : "applied",
+          "execution" : {
+            "execution_id" : "62978d0b-6a0d-4d44-846d-99e6498c4933",
+            "mode" : "commit"
+          },
+          "execution_hash" : "sha-256:3wVE5EB4UFvruBGF94d64zio7karjq2IKifA7Z4R7DE",
+          "grant_hash" : "sha-256:wLEbhWswE3nYQvsQrAzK8mtXE5AN0bkFtvrym7FBL2Y",
+          "grant_id" : "d4a3a88a-ff34-4a38-abad-edcc9ee995dc",
+          "idempotency_key" : "4497f746-b0f6-43e0-8179-653ef688a1ff",
+          "input_hash" : "sha-256:5FxpKNqPL8PfqPJFvINBnz7yTZFyb-cBLc_Ra2i0ZkY",
+          "output" : {
+            "count" : 2,
+            "operation" : "photos.move-to-trash",
+            "photo_ids" : [
+              1,
+              3
+            ],
+            "revision" : 2
+          },
+          "output_hash" : "sha-256:eHRmLOU0kkMFwt5V5DcwWwuUc_RDgHgfkRu10cYCy5Q",
+          "receipt_hash" : "sha-256:7y9Oawjre-Fw4DCtZrWcblT9EOT9zQIlUKm9Vg0KELc",
+          "receipt_id" : "3b3ac40c-66f7-406e-b10a-5894aa678e47",
+          "result" : "success",
+          "session_generation" : 2,
+          "session_id" : "7f3ab7a5-c3c4-403b-9028-4c383ff47a4d",
+          "span_id" : "9aa8d3dfc10c494d",
+          "surface_hash" : "sha-256:Xt52dQdw2Ex6yuybdRD7bsEWdQmUYF-QmjZY0KWzncc",
+          "trace_id" : "97095b2abffb4917a0240a3c54e3dba8"
+        },
+        "type" : "action.result"
+      },
+      "runtime_receipt" : {
+        "action_id" : "photos.move-to-trash",
+        "actor_agent" : {
+          "agent_id" : "org.zeroal.playground.skydive",
+          "identity_evidence_hash" : "sha-256:1KzW4VwXAaGMnotsFA-Wnr4YE3X25ovK9oyDQwxX2Jg"
+        },
+        "app_id" : "org.zeroal.photos-playground",
+        "approval" : {
+          "approval_id" : "0c37ed37-5339-401c-ae95-472e753f9c27"
+        },
+        "execution" : {
+          "execution_id" : "62978d0b-6a0d-4d44-846d-99e6498c4933",
+          "mode" : "commit"
+        },
+        "execution_hash" : "sha-256:3wVE5EB4UFvruBGF94d64zio7karjq2IKifA7Z4R7DE",
+        "grant_hash" : "sha-256:wLEbhWswE3nYQvsQrAzK8mtXE5AN0bkFtvrym7FBL2Y",
+        "grant_id" : "d4a3a88a-ff34-4a38-abad-edcc9ee995dc",
+        "idempotency_key" : "4497f746-b0f6-43e0-8179-653ef688a1ff",
+        "input_hash" : "sha-256:5FxpKNqPL8PfqPJFvINBnz7yTZFyb-cBLc_Ra2i0ZkY",
+        "policy_decision" : {
+          "decision_id" : "369da2a4-25f0-4651-8c81-c9f672f920bb",
+          "enforcer" : {
+            "id" : "org.zeroal.playground.runtime",
+            "type" : "runtime"
+          },
+          "evaluated_at" : "2027-01-15T08:00:00Z",
+          "matched_rules" : [
+            "exact-grant-and-resource-binding"
+          ],
+          "outcome" : "allow",
+          "policy" : {
+            "id" : "https://github.com/0al-spec/agent-surface/reference/adoption/ios-playground/profiles/local-v1",
+            "version" : "1"
+          },
+          "policy_decision_hash" : "sha-256:B_oJcJcBWfj_lNimtkhuapEJuXnUL5ITyjFjBc0o-Es",
+          "reason_code" : "grant_authorized",
+          "safe_to_show" : "The action is within the current Grant.",
+          "type" : "policy.decision"
+        },
+        "policy_decision_hash" : "sha-256:B_oJcJcBWfj_lNimtkhuapEJuXnUL5ITyjFjBc0o-Es",
+        "receipt_hash" : "sha-256:ZtWRy5ok0oAx0ZE6ybv7yI7ffbBfkW2R93_JzANX8xI",
+        "receipt_id" : "2ff52073-217b-4629-b2f0-2ab3a17aa12c",
+        "receipt_type" : "runtime",
+        "result" : "authorized_for_forwarding",
+        "runtime" : {
+          "runtime_id" : "org.zeroal.playground.runtime"
+        },
+        "session_generation" : 2,
+        "session_id" : "7f3ab7a5-c3c4-403b-9028-4c383ff47a4d",
+        "span_id" : "2d927c8cd2fb48e6",
+        "subject" : {
+          "user" : "local-device-owner"
+        },
+        "surface_hash" : "sha-256:Xt52dQdw2Ex6yuybdRD7bsEWdQmUYF-QmjZY0KWzncc",
+        "surface_version" : "1.0.0",
+        "timestamp" : "2027-01-15T08:00:00Z",
+        "trace_id" : "97095b2abffb4917a0240a3c54e3dba8"
+      }
+    }
+  ],
+  "format" : "zeroal-photos-local-evidence/1",
+  "grant" : {
+    "actions" : [
+      "photos.read",
+      "photos.add-to-agent-album",
+      "photos.move-to-trash"
+    ],
+    "audit" : {
+      "app_receipt" : "required",
+      "local_receipt" : "required"
+    },
+    "constraints" : {
+      "credential_release" : {
+        "mode" : "deny"
+      },
+      "expires_at" : "2027-01-15T09:00:00Z",
+      "https://github.com/0al-spec/agent-surface/reference/adoption/ios-playground/profiles/local-v1" : {
+        "action_rules" : {
+          "photos.add-to-agent-album" : "allow",
+          "photos.mark-edited" : "deny",
+          "photos.move-to-trash" : "ask",
+          "photos.prepare-share" : "deny",
+          "photos.read" : "allow"
+        },
+        "photo_ids" : [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23
+        ]
+      }
+    },
+    "credential_binding" : {
+      "agent_id" : "org.zeroal.playground.skydive",
+      "identity_evidence" : {
+        "artifact_digest" : {
+          "profile" : "https://github.com/0al-spec/agent-surface/reference/adoption/ios-playground/profiles/local-v1/identity-digest",
+          "value" : "sha-256:mVj3Zew6WLl8imiOx3NcDvSsFCOMBYq7GUnSVZzFLNU"
+        },
+        "format_profile" : "https://github.com/0al-spec/agent-surface/reference/adoption/ios-playground/profiles/local-v1/identity-json",
+        "issuer" : "https://issuer.playground.invalid",
+        "key_binding" : {
+          "profile" : "https://github.com/0al-spec/agent-surface/reference/adoption/ios-playground/profiles/local-v1/issuer-pin",
+          "value" : "sha-256:EOI84STlE2db3Ldtj-aQHkI5qwGXgLH0Xhyb1i40g7w"
+        },
+        "lifecycle" : {
+          "freshness_profile" : "https://github.com/0al-spec/agent-surface/reference/adoption/ios-playground/profiles/local-v1/identity-expiry",
+          "status_profile" : "https://github.com/0al-spec/agent-surface/reference/adoption/ios-playground/profiles/local-v1/local-registration",
+          "status_ref" : "urn:zeroal:playground:registration"
+        },
+        "profile" : "https://github.com/0al-spec/agent-surface/profiles/agent-identity-evidence/v1",
+        "subject" : "org.zeroal.playground.skydive",
+        "verification_profile" : "https://github.com/0al-spec/agent-surface/reference/adoption/ios-playground/profiles/local-v1/identity-es256"
+      },
+      "method" : "bearer",
+      "runtime_id" : "org.zeroal.playground.runtime"
+    },
+    "credential_profile" : "compatibility_bearer",
+    "data_exposure" : [
+      {
+        "classes" : [
+          "demo.photo-metadata"
+        ],
+        "redaction" : {
+          "mode" : "none"
+        },
+        "retention" : {
+          "mode" : "user_managed"
+        },
+        "source" : {
+          "id" : "photos.read",
+          "kind" : "action"
+        }
+      },
+      {
+        "classes" : [
+          "demo.photo-metadata"
+        ],
+        "redaction" : {
+          "mode" : "none"
+        },
+        "retention" : {
+          "mode" : "user_managed"
+        },
+        "source" : {
+          "id" : "photos.add-to-agent-album",
+          "kind" : "action"
+        }
+      },
+      {
+        "classes" : [
+          "demo.photo-metadata"
+        ],
+        "redaction" : {
+          "mode" : "none"
+        },
+        "retention" : {
+          "mode" : "user_managed"
+        },
+        "source" : {
+          "id" : "photos.move-to-trash",
+          "kind" : "action"
+        }
+      }
+    ],
+    "delegate" : {
+      "agent" : "org.zeroal.playground.skydive",
+      "identity_evidence" : {
+        "artifact_digest" : {
+          "profile" : "https://github.com/0al-spec/agent-surface/reference/adoption/ios-playground/profiles/local-v1/identity-digest",
+          "value" : "sha-256:mVj3Zew6WLl8imiOx3NcDvSsFCOMBYq7GUnSVZzFLNU"
+        },
+        "format_profile" : "https://github.com/0al-spec/agent-surface/reference/adoption/ios-playground/profiles/local-v1/identity-json",
+        "issuer" : "https://issuer.playground.invalid",
+        "key_binding" : {
+          "profile" : "https://github.com/0al-spec/agent-surface/reference/adoption/ios-playground/profiles/local-v1/issuer-pin",
+          "value" : "sha-256:EOI84STlE2db3Ldtj-aQHkI5qwGXgLH0Xhyb1i40g7w"
+        },
+        "lifecycle" : {
+          "freshness_profile" : "https://github.com/0al-spec/agent-surface/reference/adoption/ios-playground/profiles/local-v1/identity-expiry",
+          "status_profile" : "https://github.com/0al-spec/agent-surface/reference/adoption/ios-playground/profiles/local-v1/local-registration",
+          "status_ref" : "urn:zeroal:playground:registration"
+        },
+        "profile" : "https://github.com/0al-spec/agent-surface/profiles/agent-identity-evidence/v1",
+        "subject" : "org.zeroal.playground.skydive",
+        "verification_profile" : "https://github.com/0al-spec/agent-surface/reference/adoption/ios-playground/profiles/local-v1/identity-es256"
+      },
+      "runtime" : "org.zeroal.playground.runtime"
+    },
+    "grant_hash" : "sha-256:wLEbhWswE3nYQvsQrAzK8mtXE5AN0bkFtvrym7FBL2Y",
+    "grant_id" : "d4a3a88a-ff34-4a38-abad-edcc9ee995dc",
+    "locations" : [
+      "https://photos.playground.invalid/asp/actions"
+    ],
+    "resource_server" : {
+      "app_id" : "org.zeroal.photos-playground",
+      "issuer" : "https://issuer.playground.invalid",
+      "surface_hash" : "sha-256:Xt52dQdw2Ex6yuybdRD7bsEWdQmUYF-QmjZY0KWzncc",
+      "surface_version" : "1.0.0"
+    },
+    "scopes" : [
+      "photos.read",
+      "photos.add-to-agent-album",
+      "photos.move-to-trash"
+    ],
+    "subject" : {
+      "user" : "local-device-owner"
+    }
+  },
+  "grant_status" : "active",
+  "input_schema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties" : false,
+    "properties" : {
+      "photo_ids" : {
+        "items" : {
+          "maximum" : 35,
+          "minimum" : 0,
+          "type" : "integer"
+        },
+        "maxItems" : 36,
+        "minItems" : 1,
+        "type" : "array",
+        "uniqueItems" : true
+      }
+    },
+    "required" : [
+      "photo_ids"
+    ],
+    "type" : "object"
+  },
+  "local_registration" : {
+    "artifact" : {
+      "expires_at" : "2027-01-16T08:00:00Z",
+      "issued_at" : "2027-01-15T08:00:00Z",
+      "issuer" : "https://issuer.playground.invalid",
+      "kind" : "registered-local-demo-agent",
+      "program" : {
+        "actions" : [
+          "photos.read",
+          "photos.mark-edited",
+          "photos.add-to-agent-album",
+          "photos.prepare-share",
+          "photos.move-to-trash"
+        ],
+        "version" : "1"
+      },
+      "runtime" : "org.zeroal.playground.runtime",
+      "subject" : "org.zeroal.playground.skydive"
+    },
+    "issuer_public_key_x963" : "BBc4VYsUeCleWft8wKenZcLPpYCi6pO7J0M7Wz4s5n73OifnjS-DW99CvVM1PXw38p60sqCxLwA_Fn8junP6YI4",
+    "signature_es256_raw" : "0kzSpxe_BHZpoCjuDEp_Wnn7jMub1kc3JF7KjLp26eDb6Lwz5sg6LqGvNCUoiIJxkyI5k5oPltxZn7m99oFZDQ",
+    "trust" : "Public pin from this app’s sealed registration. An export alone is not a trust anchor."
+  },
+  "output_schema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties" : false,
+    "properties" : {
+      "count" : {
+        "maximum" : 36,
+        "minimum" : 1,
+        "type" : "integer"
+      },
+      "operation" : {
+        "enum" : [
+          "photos.read",
+          "photos.mark-edited",
+          "photos.add-to-agent-album",
+          "photos.prepare-share",
+          "photos.move-to-trash"
+        ],
+        "type" : "string"
+      },
+      "photo_ids" : {
+        "items" : {
+          "maximum" : 35,
+          "minimum" : 0,
+          "type" : "integer"
+        },
+        "maxItems" : 36,
+        "minItems" : 1,
+        "type" : "array",
+        "uniqueItems" : true
+      },
+      "revision" : {
+        "minimum" : 0,
+        "type" : "integer"
+      }
+    },
+    "required" : [
+      "photo_ids",
+      "count",
+      "revision",
+      "operation"
+    ],
+    "type" : "object"
+  },
+  "profile" : "https://github.com/0al-spec/agent-surface/reference/adoption/ios-playground/profiles/local-v1",
+  "session" : {
+    "session_generation" : 2,
+    "session_id" : "7f3ab7a5-c3c4-403b-9028-4c383ff47a4d"
+  },
+  "surface" : {
+    "actions" : [
+      {
+        "approval" : "user_or_app",
+        "data_exposure" : {
+          "classes" : [
+            "demo.photo-metadata"
+          ],
+          "redaction" : {
+            "mode" : "none"
+          },
+          "retention" : {
+            "mode" : "user_managed"
+          }
+        },
+        "execution" : {
+          "mode" : "read",
+          "operation_id" : "photos.read"
+        },
+        "execution_hash_profile" : "asp-jcs-sha-256",
+        "id" : "photos.read",
+        "idempotency" : "required",
+        "idempotency_normalization" : {
+          "profile" : "asp-json-normalization-v1"
+        },
+        "input_hash_profile" : "asp-jcs-sha-256",
+        "input_schema" : "https://photos.playground.invalid/asp/actions/input.schema.json",
+        "input_schema_hash" : "sha-256:a8H-xs604cWAxGAM2WGeFd5rB1QDrKhrbw-kev58FGI",
+        "output_schema" : "https://photos.playground.invalid/asp/actions/output.schema.json",
+        "receipt" : "required",
+        "risk" : "read",
+        "scope" : "photos.read",
+        "side_effect" : false
+      },
+      {
+        "approval" : "user_or_app",
+        "data_exposure" : {
+          "classes" : [
+            "demo.photo-metadata"
+          ],
+          "redaction" : {
+            "mode" : "none"
+          },
+          "retention" : {
+            "mode" : "user_managed"
+          }
+        },
+        "effects" : [
+          {
+            "boundary" : "internal",
+            "domain" : "data",
+            "effect_id" : "photos.mark-edited",
+            "operation" : "update",
+            "resource_type" : "demo.photo",
+            "reversibility" : "irreversible",
+            "visibility" : "private"
+          }
+        ],
+        "execution" : {
+          "mode" : "commit",
+          "operation_id" : "photos.mark-edited"
+        },
+        "execution_hash_profile" : "asp-jcs-sha-256",
+        "id" : "photos.mark-edited",
+        "idempotency" : "required",
+        "idempotency_normalization" : {
+          "profile" : "asp-json-normalization-v1"
+        },
+        "input_hash_profile" : "asp-jcs-sha-256",
+        "input_schema" : "https://photos.playground.invalid/asp/actions/input.schema.json",
+        "input_schema_hash" : "sha-256:a8H-xs604cWAxGAM2WGeFd5rB1QDrKhrbw-kev58FGI",
+        "output_schema" : "https://photos.playground.invalid/asp/actions/output.schema.json",
+        "receipt" : "required",
+        "risk" : "write",
+        "scope" : "photos.mark-edited",
+        "side_effect" : true
+      },
+      {
+        "approval" : "user_or_app",
+        "data_exposure" : {
+          "classes" : [
+            "demo.photo-metadata"
+          ],
+          "redaction" : {
+            "mode" : "none"
+          },
+          "retention" : {
+            "mode" : "user_managed"
+          }
+        },
+        "effects" : [
+          {
+            "boundary" : "internal",
+            "domain" : "data",
+            "effect_id" : "photos.add-to-agent-album",
+            "operation" : "update",
+            "resource_type" : "demo.photo",
+            "reversibility" : "irreversible",
+            "visibility" : "private"
+          }
+        ],
+        "execution" : {
+          "mode" : "commit",
+          "operation_id" : "photos.add-to-agent-album"
+        },
+        "execution_hash_profile" : "asp-jcs-sha-256",
+        "id" : "photos.add-to-agent-album",
+        "idempotency" : "required",
+        "idempotency_normalization" : {
+          "profile" : "asp-json-normalization-v1"
+        },
+        "input_hash_profile" : "asp-jcs-sha-256",
+        "input_schema" : "https://photos.playground.invalid/asp/actions/input.schema.json",
+        "input_schema_hash" : "sha-256:a8H-xs604cWAxGAM2WGeFd5rB1QDrKhrbw-kev58FGI",
+        "output_schema" : "https://photos.playground.invalid/asp/actions/output.schema.json",
+        "receipt" : "required",
+        "risk" : "write",
+        "scope" : "photos.add-to-agent-album",
+        "side_effect" : true
+      },
+      {
+        "approval" : "user_or_app",
+        "data_exposure" : {
+          "classes" : [
+            "demo.photo-metadata"
+          ],
+          "redaction" : {
+            "mode" : "none"
+          },
+          "retention" : {
+            "mode" : "user_managed"
+          }
+        },
+        "execution" : {
+          "mode" : "propose",
+          "operation_id" : "photos.prepare-share"
+        },
+        "execution_hash_profile" : "asp-jcs-sha-256",
+        "id" : "photos.prepare-share",
+        "idempotency" : "required",
+        "idempotency_normalization" : {
+          "profile" : "asp-json-normalization-v1"
+        },
+        "input_hash_profile" : "asp-jcs-sha-256",
+        "input_schema" : "https://photos.playground.invalid/asp/actions/input.schema.json",
+        "input_schema_hash" : "sha-256:a8H-xs604cWAxGAM2WGeFd5rB1QDrKhrbw-kev58FGI",
+        "output_schema" : "https://photos.playground.invalid/asp/actions/output.schema.json",
+        "receipt" : "required",
+        "risk" : "read",
+        "scope" : "photos.prepare-share",
+        "side_effect" : false
+      },
+      {
+        "approval" : "user_or_app",
+        "data_exposure" : {
+          "classes" : [
+            "demo.photo-metadata"
+          ],
+          "redaction" : {
+            "mode" : "none"
+          },
+          "retention" : {
+            "mode" : "user_managed"
+          }
+        },
+        "effects" : [
+          {
+            "boundary" : "internal",
+            "domain" : "data",
+            "effect_id" : "photos.move-to-trash",
+            "operation" : "update",
+            "resource_type" : "demo.photo",
+            "reversibility" : "irreversible",
+            "visibility" : "private"
+          }
+        ],
+        "execution" : {
+          "mode" : "commit",
+          "operation_id" : "photos.move-to-trash"
+        },
+        "execution_hash_profile" : "asp-jcs-sha-256",
+        "id" : "photos.move-to-trash",
+        "idempotency" : "required",
+        "idempotency_normalization" : {
+          "profile" : "asp-json-normalization-v1"
+        },
+        "input_hash_profile" : "asp-jcs-sha-256",
+        "input_schema" : "https://photos.playground.invalid/asp/actions/input.schema.json",
+        "input_schema_hash" : "sha-256:a8H-xs604cWAxGAM2WGeFd5rB1QDrKhrbw-kev58FGI",
+        "output_schema" : "https://photos.playground.invalid/asp/actions/output.schema.json",
+        "receipt" : "required",
+        "risk" : "destructive",
+        "scope" : "photos.move-to-trash",
+        "side_effect" : true
+      }
+    ],
+    "agent_api" : {
+      "action_url" : "https://photos.playground.invalid/asp/actions"
+    },
+    "app_id" : "org.zeroal.photos-playground",
+    "data_classes" : [
+      {
+        "classification" : "private",
+        "description" : "Sample photo identifiers, counts and local operation results.",
+        "id" : "demo.photo-metadata",
+        "label" : "Sample photo metadata"
+      }
+    ],
+    "https://github.com/0al-spec/agent-surface/reference/adoption/ios-playground/profiles/local-v1" : {
+      "approval" : "host-owned-one-use",
+      "credential_profile" : "compatibility_bearer",
+      "identity_profile" : "https://github.com/0al-spec/agent-surface/reference/adoption/ios-playground/profiles/local-v1/identity",
+      "receipt_delivery" : "private-immutable-local-store",
+      "recovery" : "owner-only; no ASP recovery action advertised",
+      "resource_constraints" : "exact-photo-ids",
+      "transport" : "in-process"
+    },
+    "issuer" : "https://issuer.playground.invalid",
+    "protocol" : "agent-surface/0.1",
+    "scopes" : [
+      {
+        "id" : "photos.read"
+      },
+      {
+        "id" : "photos.mark-edited"
+      },
+      {
+        "id" : "photos.add-to-agent-album"
+      },
+      {
+        "id" : "photos.prepare-share"
+      },
+      {
+        "id" : "photos.move-to-trash"
+      }
+    ],
+    "surface_hash" : "sha-256:Xt52dQdw2Ex6yuybdRD7bsEWdQmUYF-QmjZY0KWzncc",
+    "surface_mode" : "standard",
+    "surface_version" : "1.0.0"
+  }
+}

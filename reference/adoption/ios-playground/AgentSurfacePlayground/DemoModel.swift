@@ -149,6 +149,8 @@ struct DemoReceipt: Identifiable, Equatable, Codable {
     let detail: String
     let symbol: String
     let date: Date
+    var protocolEvidence: ASPExchange?
+    var grantDocument: ASPJSON?
 }
 
 enum RunState: String, Equatable, Codable {
@@ -160,18 +162,23 @@ enum DemoSheet: String, Identifiable {
     var id: Self { self }
 }
 
-/// Deliberately local simulation. This model has no photo-library, network or ASP access.
+/// SwiftUI presentation over an executing local ASP slice and a bundled photo library.
 @MainActor @Observable
 final class DemoSession {
+    let asp: ASPSystem
     var grantID = UUID()
-    var photos = DemoPhoto.samples
-    var recentlyDeleted: [DemoPhoto] = []
-    var grant: GrantDraft?
+    private(set) var photos = DemoPhoto.samples
+    private(set) var recentlyDeleted: [DemoPhoto] = []
+    private(set) var grant: GrantDraft?
     var state: RunState = .inactive
     var progress = 0
     var workTotal = 0
     var receipts: [DemoReceipt] = []
-    var sheet: DemoSheet?
+    var sheet: DemoSheet? {
+        didSet {
+            if oldValue == .approval && sheet != .approval { clearApproval() }
+        }
+    }
     var islandExpanded = false
     var expiresAt: Date?
     var now = Date()
@@ -182,14 +189,28 @@ final class DemoSession {
     var usesNativeActivity = false
     var liveActivityMessage = "Not started"
     @ObservationIgnored var didChange: (() -> Void)?
+    @ObservationIgnored private var pendingApprovalID: String?
 
-    var isAuthorized: Bool {
-        grant != nil && [.running, .paused, .completed].contains(state)
-            && (expiresAt.map { now < $0 } ?? true)
+    init(asp: ASPSystem = ASPSystem()) {
+        self.asp = asp
+        synchronizeAuthority()
+        notice = asp.startupFailure
     }
-    var scopedPhotos: [DemoPhoto] { photos.filter { grant?.scope.contains($0) == true } }
+
+    var isAuthorized: Bool { asp.isAuthorized(at: now) }
+    var scopedPhotos: [DemoPhoto] { photos.filter { asp.active?.photoIDs.contains($0.id) == true } }
     var duplicatePhotos: [DemoPhoto] { scopedPhotos.filter(\.isDuplicate) }
     var pendingPhotos: [DemoPhoto] { photos.filter { approvedPhotoIDs.contains($0.id) } }
+    var organizedPhotos: [DemoPhoto] { photos.filter { asp.state.organizedIDs.contains($0.id) } }
+    var recentActivity: [DemoReceipt] {
+        var seenProgressActions: Set<String> = []
+        return Array(receipts.filter { receipt in
+            guard let evidence = receipt.protocolEvidence, evidence.succeeded,
+                  evidence.invocation.photoIDs.count == 1,
+                  evidence.invocation.action == .view || evidence.invocation.action == .organize else { return true }
+            return seenProgressActions.insert(evidence.invocation.grantHash + evidence.invocation.action.aspID).inserted
+        }.prefix(5))
+    }
     var isOrganizing: Bool { workAction == .organize }
     var needsViewAccess: Bool { state == .paused && grant?[rule: .view] != .allow }
     var statusTitle: LocalizedStringResource {
@@ -203,6 +224,7 @@ final class DemoSession {
         }
     }
     var timeRemaining: String {
+        if grant?.duration == .session && isAuthorized { return "This session" }
         guard let expiresAt else { return "This session" }
         let minutes = max(0, Int(ceil(expiresAt.timeIntervalSince(now) / 60)))
         return minutes > 0 ? "\(minutes)m left" : "Expired"
@@ -212,39 +234,35 @@ final class DemoSession {
 
     func issue(_ draft: GrantDraft, at date: Date = .now) {
         defer { didChange?() }
-        grantID = UUID()
-        now = date
-        grant = draft
-        approvedPhotoIDs = []
-        progress = 0
-        workTotal = matching(draft.scope).count
-        workAction = draft[rule: .organize] == .allow ? .organize : .view
-        let canStart = draft[rule: .view] == .allow && workTotal > 0
-        state = canStart ? .running : .paused
-        switch draft.duration {
-        case .session: expiresAt = nil
-        case .hour: expiresAt = date.addingTimeInterval(3600)
-        case .today: expiresAt = Calendar.current.date(byAdding: .day, value: 1, to: Calendar.current.startOfDay(for: date))
-        }
-        append("Access granted", detail: "\(draft.scope.summary). \(workTotal) matching items.", symbol: "checkmark.shield", at: date)
-        sheet = nil
-        islandExpanded = false
+        do {
+            let consent = try asp.prepareConsent(draft, at: date)
+            try asp.issue(consentID: consent.id, ownerApproved: true, at: date)
+            now = date
+            clearApproval()
+            synchronizeAuthority()
+            append("Access granted", detail: "\(draft.scope.summary). \(workTotal) exact items. Issued by this device’s local ASP authority.", symbol: "checkmark.shield", at: date)
+            sheet = nil
+            islandExpanded = false
+        } catch { show(error) }
     }
 
     func tick(at date: Date = .now) {
         defer { didChange?() }
-        now = date
-        if let expiresAt, date >= expiresAt, [.running, .paused, .completed].contains(state) {
-            state = .expired
-            approvedPhotoIDs = []
-            append("Access expired", detail: "Skydive can no longer act in Photos.", symbol: "clock", at: date)
-        }
-        guard state == .running else { return }
-        progress = min(progress + 1, workTotal)
-        if progress == workTotal {
+        refreshAuthorization(at: date)
+        guard state == .running, let active = asp.active else { return }
+        guard let photo = scopedPhotos.first(where: { !active.completedIDs.contains($0.id) }) else {
             state = .completed
-            let title = isOrganizing ? "Organized \(workTotal) photos" : "Viewed \(workTotal) photos"
-            append(title, detail: grant?.scope.summary ?? "", symbol: isOrganizing ? "folder.badge.checkmark" : "eye", at: date)
+            return
+        }
+        do {
+            let request = try asp.makeInvocation(action: workAction, photoIDs: [photo.id])
+            let exchange = try asp.perform(request, at: date)
+            record(exchange)
+            synchronizeAuthority()
+            if !exchange.succeeded { state = .paused; notice = "The action was stopped: \(exchange.denial ?? "authorization failed")." }
+        } catch {
+            state = .paused
+            show(error)
         }
     }
 
@@ -252,95 +270,99 @@ final class DemoSession {
         defer { didChange?() }
         refreshAuthorization()
         guard isAuthorized else { return }
-        if state == .running {
-            state = .paused
-            append("Agent paused", detail: "Paused by you.", symbol: "pause.circle", at: .now)
-        } else if needsViewAccess {
-            sheet = .grant
-        } else if state == .paused, workTotal > 0 {
-            state = .running
-            append("Agent resumed", detail: "Resumed by you.", symbol: "play.circle", at: .now)
-        }
+        if needsViewAccess { sheet = .grant; return }
+        guard state == .running || state == .paused else { return }
+        changePause(state == .running, detail: state == .running ? "Paused by you." : "Resumed by you.", at: .now)
     }
 
     func revoke(at date: Date = .now) {
         defer { didChange?() }
         guard grant != nil, state != .revoked else { return }
-        state = .revoked
-        approvedPhotoIDs = []
-        islandExpanded = false
-        append("Access revoked", detail: "All further agent actions are stopped.", symbol: "hand.raised", at: date)
-        sheet = nil
+        do {
+            try asp.revoke()
+            now = date
+            clearApproval()
+            synchronizeAuthority()
+            islandExpanded = false
+            append("Access revoked", detail: "The application authority revoked the Grant and discarded its credential.", symbol: "hand.raised", at: date)
+            sheet = nil
+        } catch { show(error) }
     }
 
     func requestDeletion() {
         defer { didChange?() }
-        tickWithoutProgress()
+        refreshAuthorization()
         guard isAuthorized else { notice = "Grant access before asking Skydive to work with photos."; return }
         guard grant?[rule: .delete] != .deny else {
             notice = "Moving photos to Trash is denied by this Grant. Choose Edit Access to change it to Ask."
             return
         }
         guard !duplicatePhotos.isEmpty else { notice = "No duplicates in the current Photo Scope."; return }
-        approvedPhotoIDs = Set(duplicatePhotos.map(\.id))
-        sheet = .approval
+        do {
+            let approval = try asp.prepareApproval(action: .delete, photoIDs: duplicatePhotos.map(\.id), at: now)
+            pendingApprovalID = approval.id
+            approvedPhotoIDs = Set(approval.invocation.photoIDs)
+            sheet = .approval
+        } catch { show(error) }
     }
 
     @discardableResult
     func confirmDeletion(at date: Date = .now) -> Bool {
         defer { didChange?() }
         now = date
-        guard isAuthorized, grant?[rule: .delete] != .deny, !approvedPhotoIDs.isEmpty,
-              approvedPhotoIDs.isSubset(of: Set(duplicatePhotos.map(\.id))) else {
-            approvedPhotoIDs = []
+        guard let id = pendingApprovalID, !approvedPhotoIDs.isEmpty else {
             notice = "This approval is no longer valid. Review the current access and try again."
             sheet = nil
             return false
         }
-        let count = approvedPhotoIDs.count
-        recentlyDeleted.append(contentsOf: pendingPhotos)
-        photos.removeAll { approvedPhotoIDs.contains($0.id) }
-        approvedPhotoIDs = []
-        append("Moved \(count) photos to Recently Deleted", detail: "Confirmed by you. Originals are kept in Recently Deleted and can be restored. Skydive cannot erase them permanently.", symbol: "trash", at: date)
-        sheet = .activity
-        return true
+        do {
+            let exchange = try asp.confirmApproval(id, at: date)
+            clearApproval()
+            record(exchange)
+            synchronizeAuthority()
+            guard exchange.succeeded else { notice = "The action was stopped: \(exchange.denial ?? "authorization failed")."; return false }
+            sheet = .activity
+            return true
+        } catch {
+            clearApproval()
+            show(error)
+            sheet = nil
+            return false
+        }
     }
 
     func declineDeletion() {
         defer { didChange?() }
-        approvedPhotoIDs = []
+        clearApproval()
         append("Move to Trash declined", detail: "No photos were changed.", symbol: "hand.raised", at: now)
         sheet = .activity
     }
 
     func restorePhotos(_ ids: Set<Int>, at date: Date = .now) {
         defer { didChange?() }
-        let restored = recentlyDeleted.filter { ids.contains($0.id) }
-        guard !restored.isEmpty else { return }
-        photos.append(contentsOf: restored)
-        photos.sort { $0.id < $1.id }
-        recentlyDeleted.removeAll { ids.contains($0.id) }
-        append("Restored \(restored.count) photos", detail: "Restored by you to their original albums. Agent access was not changed.", symbol: "arrow.uturn.backward", at: date)
+        let count = recentlyDeleted.filter { ids.contains($0.id) }.count
+        guard count > 0 else { return }
+        do {
+            try asp.restoreByOwner(ids)
+            synchronizeAuthority()
+            append("Restored \(count) photos", detail: "Restored by you to their original albums. Agent access was not changed.", symbol: "arrow.uturn.backward", at: date)
+        } catch { show(error) }
     }
 
     func reset() {
         defer { didChange?() }
-        grantID = UUID()
-        photos = DemoPhoto.samples
-        recentlyDeleted = []
-        grant = nil
-        state = .inactive
-        progress = 0
-        workTotal = 0
-        receipts = []
-        approvedPhotoIDs = []
-        expiresAt = nil
-        islandExpanded = false
-        sheet = nil
-        notice = nil
+        do {
+            try asp.reset()
+            grantID = UUID()
+            synchronizeAuthority()
+            receipts = []
+            clearApproval()
+            islandExpanded = false
+            sheet = nil
+            notice = nil
+        } catch { show(error) }
     }
 
-    /// Live Activity actions are bound to one grant and safe to replay.
     @discardableResult
     func setPaused(_ paused: Bool, for id: UUID, at date: Date = .now) -> Bool {
         defer { didChange?() }
@@ -348,33 +370,105 @@ final class DemoSession {
         guard grantID == id, isAuthorized, !needsViewAccess, workTotal > 0,
               state == .running || state == .paused else { return false }
         let target: RunState = paused ? .paused : .running
-        guard state != target else { return true }
-        state = target
-        append(paused ? "Agent paused" : "Agent resumed", detail: "Changed from Live Activity.",
-               symbol: paused ? "pause.circle" : "play.circle", at: date)
-        return true
+        if state == target { return true }
+        return changePause(paused, detail: "Changed from Live Activity.", at: date)
     }
 
     func pauseForBackgroundLimit() {
         guard state == .running else { return }
-        state = .paused
-        append("Agent paused", detail: "Background time ended. Resume to continue.", symbol: "pause.circle", at: .now)
+        changePause(true, detail: "Background time ended. Resume to continue.", at: .now)
         didChange?()
     }
 
+    @discardableResult
+    private func changePause(_ paused: Bool, detail: String, at date: Date) -> Bool {
+        do {
+            try asp.pause(paused, at: date)
+            clearApproval()
+            synchronizeAuthority()
+            append(paused ? "Agent paused" : "Agent resumed", detail: detail,
+                   symbol: paused ? "pause.circle" : "play.circle", at: date)
+            return true
+        } catch { show(error); return false }
+    }
+
     func refreshAuthorization(at date: Date = .now) {
+        let previous = state
         now = date
-        if let expiresAt, date >= expiresAt, [.running, .paused, .completed].contains(state) {
-            state = .expired
-            approvedPhotoIDs = []
+        synchronizeAuthority()
+        if state == .expired, previous != .expired {
+            clearApproval()
             append("Access expired", detail: "Skydive can no longer act in Photos.", symbol: "clock", at: date)
         }
     }
 
-    private func tickWithoutProgress() {
-        now = .now
-        if let expiresAt, now >= expiresAt { state = .expired }
+    func synchronizeAuthority() {
+        photos = asp.state.photos
+        recentlyDeleted = asp.state.trash
+        grant = asp.active?.draft
+        expiresAt = asp.active?.expiresAt
+        guard let active = asp.active else {
+            state = .inactive
+            progress = 0
+            workTotal = 0
+            return
+        }
+        grantID = active.id
+        workTotal = active.photoIDs.count
+        progress = active.completedIDs.count
+        workAction = active.draft[rule: .organize] == .allow ? .organize : .view
+        if active.revoked { state = .revoked }
+        else if now >= active.expiresAt { state = .expired }
+        else if !asp.isAuthorized(at: now) { state = .paused }
+        else if workTotal > 0 && (progress >= workTotal || scopedPhotos.allSatisfy({ active.completedIDs.contains($0.id) })) { state = .completed }
+        else { state = asp.state.paused ? .paused : .running }
     }
+
+    func checkScopeEnforcement() -> String {
+        defer { didChange?() }
+        do {
+            guard let photo = photos.first(where: { asp.active?.photoIDs.contains($0.id) == false }) else {
+                return "This Grant includes the whole library. Narrow Photo Scope to demonstrate a blocked request."
+            }
+            let request = try asp.makeInvocation(action: .view, photoIDs: [photo.id])
+            let exchange = try asp.perform(request, at: .now)
+            record(exchange)
+            return exchange.denial == "resource_out_of_scope"
+                ? "Blocked: photo \(photo.id) is outside this Grant. No Photos action was dispatched. The denial is in Activity Log."
+                : "Result: \(exchange.denial ?? "allowed"). See the recorded decision in Activity Log."
+        } catch { return error.localizedDescription }
+    }
+
+    private func clearApproval() {
+        pendingApprovalID = nil
+        approvedPhotoIDs = []
+        asp.cancelApprovals()
+    }
+
+    func record(_ exchange: ASPExchange) {
+        guard !receipts.contains(where: { $0.protocolEvidence?.id == exchange.id }) else { return }
+        let count = exchange.invocation.photoIDs.count
+        let title: String
+        if let denial = exchange.denial { title = "Blocked · " + denial.replacingOccurrences(of: "_", with: " ") }
+        else {
+            switch exchange.invocation.action {
+            case .view: title = "Viewed \(count) \(count == 1 ? "photo" : "photos")"
+            case .organize: title = "Added \(count) \(count == 1 ? "photo" : "photos") to Skydive Picks"
+            case .delete: title = "Moved \(count) photos to Recently Deleted"
+            case .edit: title = "Marked \(count) photos as edited"
+            case .share: title = "Prepared a local share proposal"
+            }
+        }
+        let document = asp.active?.document["grant_id"]?.string == exchange.invocation.grantID
+            ? asp.active?.document : asp.state.grantHistory.first { $0["grant_id"]?.string == exchange.invocation.grantID }
+        let receipt = DemoReceipt(title: title,
+                                  detail: exchange.denial == nil ? "Authorized under the recorded ASP Grant. This result and its receipts were saved together by Photos." : "No photo changes were made. The recorded policy decision explains why access was refused.",
+                                  symbol: exchange.denial == nil ? exchange.invocation.action.symbol : "hand.raised",
+                                  date: exchange.date, protocolEvidence: exchange, grantDocument: document)
+        receipts.insert(receipt, at: 0)
+    }
+
+    private func show(_ error: any Error) { notice = error.localizedDescription }
 
     private func append(_ title: String, detail: String, symbol: String, at date: Date) {
         receipts.insert(DemoReceipt(title: title, detail: detail, symbol: symbol, date: date), at: 0)

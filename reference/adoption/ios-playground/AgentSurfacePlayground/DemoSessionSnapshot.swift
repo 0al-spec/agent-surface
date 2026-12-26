@@ -23,16 +23,13 @@ extension DemoSession {
     }
 
     func restore(_ snapshot: DemoSessionSnapshot, at date: Date = .now) {
-        grantID = snapshot.grantID
-        photos = snapshot.photos
-        recentlyDeleted = snapshot.recentlyDeleted
-        grant = snapshot.grant
-        state = snapshot.state == .running ? .paused : snapshot.state
-        progress = snapshot.progress
-        workTotal = snapshot.workTotal
-        workAction = snapshot.workAction
-        receipts = snapshot.receipts
-        expiresAt = snapshot.expiresAt
+        // UserDefaults is presentation state, never a source of authorization or receipts.
+        // Migrate only known sample records once; old UI Grants require fresh consent.
+        do { try asp.migrateSamples(photos: snapshot.photos, trash: snapshot.recentlyDeleted) }
+        catch { notice = error.localizedDescription }
+        receipts = snapshot.receipts.filter { $0.protocolEvidence == nil }
+        for exchange in asp.exchanges { record(exchange) }
+        receipts.sort { $0.date > $1.date }
         appearance = snapshot.appearance
         // Pending approvals and presentation state never survive a process restart.
         approvedPhotoIDs = []

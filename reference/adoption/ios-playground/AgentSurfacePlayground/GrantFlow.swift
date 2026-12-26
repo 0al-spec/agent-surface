@@ -127,7 +127,7 @@ struct GrantFlow: View {
     private var primaryDisabled: Bool {
         switch step {
         case .overview: false
-        case .permissions: session.matching(draft.scope).isEmpty
+        case .permissions: session.matching(draft.scope).isEmpty || !PhotoAction.allCases.contains { draft[rule: $0] != .deny }
         case .scope: session.matching(scopeDraft).isEmpty
         }
     }
@@ -232,7 +232,7 @@ struct PermissionEditor: View {
                     if action != PhotoAction.allCases.last { Divider().padding(.leading, 46) }
                 }
             }
-            Text("Ask requires your confirmation. Photos can only be moved to Recently Deleted, never permanently erased. Agent actions are recorded in Activity Log.")
+            Text("Ask requires your confirmation. Photos can only move to Recently Deleted. Revoking stops access; local activity records remain until Reset Demo.")
                 .font(.footnote).foregroundStyle(.secondary).padding(.horizontal, 4)
             GrantGroup {
                 Button(action: openScope) {

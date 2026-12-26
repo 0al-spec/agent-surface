@@ -1,5 +1,67 @@
 # Validation
 
+## Executing local ASP — current implementation
+
+Validated on 2026-12-26 with Xcode 27.1 and the dedicated Agent Surface QA
+iPhone Air simulator (iOS 27.0). Build products and evidence remain in the
+checkout-specific TB5 directory. The previous sections below record earlier
+UI-only revisions; their no-protocol statements do not describe this revision.
+
+- `asp-final-tests.xcresult`: **29 model/core tests and 2 UI scenarios passed**,
+  zero failures. The core suite includes affirmative one-use consent, failed
+  issuance rollback, credential and exact resource admission, independent
+  Photos checks, tampered requests/parent receipts, idempotent replay/conflict,
+  expired/revoked/generation-fenced authority, one-use approval, P-256 local
+  registration verification, atomic effect failure, immutable export bindings,
+  fail-closed cold restoration and cancellation by dismissing approval.
+  A full ledger still permits owner recovery and revocation.
+- The two final UI scenarios exercise Protocol Details / actual scope denial /
+  receipt inspection / the same Grant after process restart, and the complete
+  grant / work / approval / revoke / recovery journey. The latter also checks
+  progress after Resume and the aligned permission controls.
+- `asp-signed-tests.xcresult`: the other **5 UI scenarios passed** before the
+  final fixes: card continuity and scope cancellation, dark appearance,
+  denied-view access review, native Live Activity pause/resume/Access, and
+  independent Photos launch/close. That run also contained the two UI failures
+  fixed and rerun above; it is not a wholly passing result bundle. The fixes
+  keep the scope probe's result inline in the inspector and summarize routine
+  progress in Recent Activity so batch actions stay reachable. Activity Log
+  retains the complete history.
+- Actual screenshots in `asp-final-screenshots` were inspected for the
+  inspector, inline denial and receipt details. System-rendered native Live
+  Activity captures from the passing native scenario retain the status-icon
+  inset. UI evidence is from the simulator, not the physical phone.
+- `python3 scripts/verify-evidence.py fixtures/local-execution.json
+  --verify-registration-signature` passed: 5 receipts, 2 successful actions,
+  1 blocked request, and the local registration signature verified with its
+  exported public key. The fixture is emitted by the Swift execution tests.
+  Separate mutations of the Grant, parent, output, secret-field projection and
+  a rehashed but mismatched output selection were all rejected.
+- `asp-device.log`: the signed generic iOS build passed with the Egor Merkushev
+  team. Deep code-signature verification passed, including the embedded
+  extension; the host has its own private Keychain access group. Installation
+  of this revision on the physical Air succeeded after it reconnected.
+  Launch was rejected because the phone was locked. This revision has not
+  been visually inspected on the physical screen.
+
+The initial simulator command disabled signing and could not access Keychain
+(`-34018`). The final commands use ad-hoc signing and the app's own private
+Keychain entitlement; no insecure persistence fallback was added. Early failed
+runs and Xcode's stalled diagnostic collection are not counted as passing
+checks. `-collect-test-diagnostics never` avoids sysdiagnose collection while
+retaining assertions, logs and screenshot attachments. The device build retains
+the pre-existing iPad orientation warning. Xcode also logs its SDK build-string
+parsing warning during tests; the final test runner reports success.
+
+The executed behavior is a local, same-process ASP slice over bundled sample
+photos. Grant and action checks are real, but there is no external agent,
+PhotoKit access, remote issuer, OAuth/DPoP transport, arbitrary-code sandbox,
+receipt-signing profile or full conformance claim. Exported unsigned hashes do
+not authenticate a producer. See [LOCAL-ASP.md](LOCAL-ASP.md) for exact contracts
+and the pinned normative source baseline.
+
+## Earlier UI-only baseline
+
 Validated on 2026-12-26 with Xcode 27.1 (27A9275), using an iPhone Air
 simulator running iOS 27.0. Deployment target is iOS 26. All build products,
 intermediates and test result bundles were routed to an isolated TB5 checkout

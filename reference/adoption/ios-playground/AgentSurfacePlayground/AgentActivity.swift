@@ -129,6 +129,9 @@ struct ActivitySheet: View {
                         }
                         PermissionSummary(grant: grant)
                     }
+                    NavigationLink { ProtocolDetails(session: session) } label: {
+                        Label("Protocol Details", systemImage: "doc.text.magnifyingglass")
+                    }.accessibilityIdentifier("activity.protocol")
                 }
                 if session.isAuthorized {
                     Section {
@@ -155,7 +158,7 @@ struct ActivitySheet: View {
                     Button("Open Activity Log", systemImage: "clock.arrow.circlepath") { session.sheet = .history }
                 }
                 Section("Recent activity") {
-                    ForEach(session.receipts) { receipt in
+                    ForEach(session.recentActivity) { receipt in
                         NavigationLink { ReceiptDetail(receipt: receipt) } label: { ReceiptRow(receipt: receipt) }
                     }
                 }
@@ -229,7 +232,7 @@ struct ReceiptRow: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text(receipt.title).font(.subheadline.weight(.medium))
                 HStack(spacing: 4) {
-                    Text("Confirmed by Photos ·")
+                    Text(receipt.protocolEvidence?.appReceipt != nil ? "Photos receipt ·" : receipt.protocolEvidence != nil ? "ASP decision ·" : "Local activity ·")
                     Text(receipt.date, style: .time)
                 }.font(.caption).foregroundStyle(.secondary)
             }
@@ -252,7 +255,12 @@ struct ReceiptDetail: View {
                 LabeledContent("Time") { Text(receipt.date, style: .time) }
                 LabeledContent("Record ID", value: String(receipt.id.uuidString.prefix(8)))
             } header: { Text("Record") }
-            footer: { Text("A simulated receipt for this UI concept. No signature or protocol verification is performed.") }
+            footer: {
+                if receipt.protocolEvidence == nil { Text("A local UI or owner activity record. This entry is not an ASP action receipt.") }
+            }
+            if let evidence = receipt.protocolEvidence {
+                ProtocolReceiptDetails(exchange: evidence, grant: receipt.grantDocument)
+            }
         }
         .navigationTitle("Activity Details")
         .navigationBarTitleDisplayMode(.inline)
