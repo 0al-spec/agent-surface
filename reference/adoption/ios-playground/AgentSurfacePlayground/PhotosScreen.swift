@@ -18,9 +18,9 @@ struct PhotosScreen: View {
         .tabViewBottomAccessory {
             AgentAccessory(session: session)
         }
+        .modifier(InAppActivityOverlay(session: session))
         .navigationTitle(selectedTab == 0 ? "Library" : "Collections")
         .navigationBarTitleDisplayMode(.large)
-        .toolbar(session.isAuthorized && session.islandExpanded ? .hidden : .visible, for: .navigationBar)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {
@@ -64,7 +64,8 @@ struct PhotoLibrary: View {
                     .frame(maxWidth: .infinity).padding(.bottom, 28)
             }.padding(.top, 10)
         }
-        .background(.background)
+        .background(DemoSurface.canvas)
+        .accessibilityIdentifier("photos.library")
     }
 }
 
@@ -102,6 +103,7 @@ struct PhotoGrid: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("\(photo.name), photo \(photo.id + 1)")
+                .accessibilityIdentifier("photo.\(photo.id)")
             }
         }
     }

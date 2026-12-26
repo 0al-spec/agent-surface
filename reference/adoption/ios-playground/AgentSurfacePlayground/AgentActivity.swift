@@ -1,5 +1,29 @@
 import SwiftUI
 
+enum DemoSurface {
+    static let canvas = Color(uiColor: .systemBackground)
+    static let activity = Color(uiColor: .secondarySystemBackground)
+    static let activityOutline = Color.primary.opacity(0.10)
+    static let activityShadow = Color.black.opacity(0.18)
+}
+
+/// Floats within the foreground screen's content area without changing its safe area or navigation.
+struct InAppActivityOverlay: ViewModifier {
+    let session: DemoSession
+    var isActive = true
+
+    func body(content: Content) -> some View {
+        content.overlay(alignment: .top) {
+            if isActive && session.isAuthorized && !session.usesNativeActivity {
+                AgentIsland(session: session)
+                    .padding(.horizontal, 16)
+                    .padding(.top, 8)
+                    .transition(.opacity)
+            }
+        }
+    }
+}
+
 struct AgentIsland: View {
     @Bindable var session: DemoSession
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -28,11 +52,16 @@ struct AgentIsland: View {
                     .transition(.opacity.combined(with: .scale(scale: 0.96, anchor: .top)))
             }
         }
-        .foregroundStyle(.white)
+        .foregroundStyle(.primary)
         .padding(session.islandExpanded ? 20 : 14)
         .frame(maxWidth: session.islandExpanded ? 420 : 300)
-        .background(.black, in: .rect(cornerRadius: session.islandExpanded ? 32 : 26))
-        .shadow(color: .black.opacity(0.16), radius: 12, y: 6)
+        .background(DemoSurface.activity, in: .rect(cornerRadius: session.islandExpanded ? 32 : 26))
+        .overlay {
+            RoundedRectangle(cornerRadius: session.islandExpanded ? 32 : 26)
+                .strokeBorder(DemoSurface.activityOutline, lineWidth: 0.5)
+                .allowsHitTesting(false)
+        }
+        .shadow(color: DemoSurface.activityShadow, radius: 16, y: 8)
         .frame(maxWidth: .infinity)
     }
 }
@@ -45,13 +74,13 @@ struct ExpandedIsland: View {
             HStack {
                 VStack(alignment: .leading, spacing: 3) {
                     Text("Skydive").font(.title3.bold())
-                    Text(session.needsViewAccess ? "Allow View Photos to start" : "Working in Photos").font(.caption).foregroundStyle(.white.opacity(0.6))
+                    Text(session.needsViewAccess ? "Allow View Photos to start" : "Working in Photos").font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer()
                 Text(session.timeRemaining).font(.caption).foregroundStyle(.green)
             }
             HStack {
-                Text("Scope").foregroundStyle(.white.opacity(0.6))
+                Text("Scope").foregroundStyle(.secondary)
                 Spacer()
                 Text(session.grant?.scope.summary ?? "").lineLimit(1).minimumScaleFactor(0.8)
             }.font(.subheadline)
@@ -60,7 +89,7 @@ struct ExpandedIsland: View {
                     Text(session.statusTitle)
                     Spacer()
                     Text("\(session.progress) of \(session.workTotal)").monospacedDigit()
-                }.font(.caption).foregroundStyle(.white.opacity(0.75))
+                }.font(.caption).foregroundStyle(.secondary)
                 ProgressView(value: Double(session.progress), total: Double(max(1, session.workTotal)))
                     .tint(.green)
                     .animation(reduceMotion ? nil : .linear(duration: 0.7), value: session.progress)
@@ -83,7 +112,6 @@ struct ExpandedIsland: View {
                 }.buttonStyle(.glass)
             }
         }
-        .environment(\.colorScheme, .dark)
     }
 }
 

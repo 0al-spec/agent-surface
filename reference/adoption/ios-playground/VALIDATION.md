@@ -1,5 +1,34 @@
 # Validation
 
+## In-app activity overlay
+
+The fallback activity now overlays each foreground screen's content below native
+navigation. It is no longer a sibling above the screen in a vertical stack, and
+expansion no longer hides Photos' navigation bar. Separate semantic tokens define
+the canvas, raised activity surface, outline and shadow; labels and glass controls
+adapt to the current appearance.
+
+`activity-overlay-scroll.xcresult`: both new light/dark UI scenarios passed.
+They create a real local Grant and wait for normal task completion to reveal the
+fallback. Assertions compare photo and Large Title coordinates before appearance
+and after expansion (within 1 point), verify grid scrolling and native title
+collapse, compare photo coordinates while expanding in the scrolled state, and
+check that the toolbar controls remain hittable. Closing Photos also succeeds
+with the fallback expanded. Inspected full-screen captures of compact, expanded
+and scrolled states in `activity-overlay-screenshots`.
+
+The native Live Activity pause/resume/Access scenario passed in
+`activity-overlay.xcresult`. That earlier run's two new overlay scenarios failed
+at the scroll assertion: their gesture began in the bottom accessory area. Moving
+the test gesture into the photo grid fixed the test; production code was unchanged
+between the two runs. The ASP model and native widget implementation are unchanged.
+
+`activity-overlay-device.log`: the signed iOS build and deep code-signature
+verification passed. Installed and launched the updated app on the physical
+iPhone Air with Egor Merkushev signing. Visual review used simulator captures;
+the physical screen, other devices and the accessibility-size matrix were not
+independently inspected.
+
 ## Executing local ASP — current implementation
 
 Validated on 2026-12-26 with Xcode 27.1 and the dedicated Agent Surface QA

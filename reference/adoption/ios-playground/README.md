@@ -131,6 +131,12 @@ If the user dismisses an activity, the app does not continually recreate it;
 Agent Access offers **Show Live Activity** to retry. Disabled system permission
 and request failures leave the in-app controls usable.
 
+The in-app fallback floats over screen content below native navigation. Showing
+or expanding it does not reserve space, move the photo grid or hide the toolbar.
+Its adaptive raised surface, subtle outline and shadow are separate from the
+Photos canvas in both appearances. Scrolling and controls outside the card
+remain available.
+
 The short local task requests finite iOS background execution time. If iOS ends
 that time, the task pauses and the last saved progress is preserved. A stale
 activity asks the user to open Photos instead of presenting old data as current.

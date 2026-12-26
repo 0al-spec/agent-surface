@@ -2,6 +2,63 @@ import XCTest
 
 @MainActor
 final class GrantJourneyTests: XCTestCase {
+    func testInAppActivityOverlaysPhotosInLightAppearance() {
+        checkInAppActivityOverlay(appearance: "Light")
+    }
+
+    func testInAppActivityOverlaysPhotosInDarkAppearance() {
+        checkInAppActivityOverlay(appearance: "Dark")
+    }
+
+    private func checkInAppActivityOverlay(appearance: String) {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["--reset-demo"]
+        app.launch()
+        tap(app.buttons["home.settings"])
+        tap(app.segmentedControls.buttons[appearance])
+        tap(app.navigationBars.buttons.element(boundBy: 0))
+        tap(app.buttons["home.photos"])
+        let firstPhoto = app.buttons["photo.0"]
+        let originalPhoto = firstPhoto.frame
+        let libraryBar = app.navigationBars["Library"]
+        let originalTitle = libraryBar.staticTexts["Library"].frame
+        capture("50-overlay-\(appearance.lowercased())-before")
+        tap(app.buttons["photos.agentAccess"])
+        tap(app.buttons["preset.organize"])
+        tap(app.buttons["Continue"])
+        tap(app.buttons["Allow Access"])
+        // Completion ends the native activity and exposes the real in-app fallback.
+        let island = app.buttons["agent.island"]
+        XCTAssertTrue(island.waitForExistence(timeout: 45))
+        XCTAssertEqual(firstPhoto.frame.minY, originalPhoto.minY, accuracy: 1)
+        XCTAssertEqual(libraryBar.staticTexts["Library"].frame.minY, originalTitle.minY, accuracy: 1)
+        XCTAssertTrue(app.buttons["photos.close"].isHittable)
+        capture("51-overlay-\(appearance.lowercased())-compact")
+        tap(island)
+        XCTAssertTrue(app.buttons["Activity"].waitForExistence(timeout: 3))
+        XCTAssertEqual(firstPhoto.frame.minY, originalPhoto.minY, accuracy: 1)
+        XCTAssertEqual(libraryBar.staticTexts["Library"].frame.minY, originalTitle.minY, accuracy: 1)
+        XCTAssertTrue(app.buttons["photos.close"].isHittable)
+        XCTAssertTrue(app.buttons["photos.options"].isHittable)
+        capture("52-overlay-\(appearance.lowercased())-expanded")
+        tap(island)
+        let unscrolledPhoto = app.buttons["photo.9"].frame
+        // Start inside the grid, above the native bottom accessory/tab bar.
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7))
+            .press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35)))
+        capture("53-overlay-\(appearance.lowercased())-scrolled")
+        XCTAssertLessThan(app.buttons["photo.9"].frame.minY, unscrolledPhoto.minY - 100)
+        XCTAssertLessThan(libraryBar.staticTexts["Library"].frame.height, 30)
+        let scrolledPhoto = app.buttons["photo.12"].frame
+        tap(island)
+        XCTAssertEqual(app.buttons["photo.12"].frame.minY, scrolledPhoto.minY, accuracy: 1)
+        XCTAssertTrue(app.buttons["photos.close"].isHittable)
+        capture("54-overlay-\(appearance.lowercased())-scrolled-expanded")
+        tap(app.buttons["photos.close"])
+        XCTAssertTrue(app.buttons["home.photos"].waitForExistence(timeout: 3))
+    }
+
     func testExecutingASPGrantAndReceiptInspector() {
         continueAfterFailure = false
         let app = XCUIApplication()

@@ -27,6 +27,7 @@ struct DemoShell: View {
         HomeScreen(openPhotos: { photosLaunch = .library },
                    openAgent: { photosLaunch = .agent },
                    openSettings: { settingsPresented = true })
+        .modifier(InAppActivityOverlay(session: session, isActive: photosLaunch == nil && !settingsPresented))
         .modifier(DemoPresentation(session: session, isActive: photosLaunch == nil && !settingsPresented))
         .background { HomeWallpaper() }
         .fullScreenCover(item: $photosLaunch) { launch in
@@ -78,16 +79,7 @@ struct DemoPresentation: ViewModifier {
     }
 
     func body(content: Content) -> some View {
-        VStack(spacing: 0) {
-            if isActive && session.isAuthorized && !session.usesNativeActivity {
-                AgentIsland(session: session)
-                    .padding(.horizontal, 16)
-                    .padding(.top, 4)
-                    .padding(.bottom, 8)
-                    .transition(.move(edge: .top).combined(with: .opacity))
-            }
-            content
-        }
+        content
         .sheet(item: presentedSheet) { sheet in
             switch sheet {
             case .grant: GrantFlow(session: session)
@@ -212,6 +204,7 @@ struct DemoSettings: View {
                 NavigationLink("About this concept") { AboutDemo() }
             }
         }
+        .modifier(InAppActivityOverlay(session: session))
         .navigationTitle("Settings")
         .confirmationDialog("Start again?", isPresented: $confirmReset, titleVisibility: .visible) {
             Button("Reset Demo", role: .destructive) { session.reset() }
