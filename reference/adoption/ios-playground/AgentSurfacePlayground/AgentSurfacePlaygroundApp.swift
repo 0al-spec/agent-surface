@@ -7,7 +7,6 @@ struct AgentSurfacePlaygroundApp: App {
     var body: some Scene {
         WindowGroup {
             DemoShell(session: session)
-                .preferredColorScheme(session.appearance == "Dark" ? .dark : session.appearance == "Light" ? .light : nil)
         }
     }
 }
@@ -54,6 +53,14 @@ struct DemoShell: View {
                         }
                 }
                 .modifier(DemoPresentation(session: session))
+            }
+        }
+        // Keep System live and update presentations that are already on screen.
+        .transformEnvironment(\.colorScheme) { [appearance = session.appearance] scheme in
+            switch appearance {
+            case "Light": scheme = .light
+            case "Dark": scheme = .dark
+            default: break
             }
         }
         .onChange(of: scenePhase, initial: true) { _, phase in
@@ -192,7 +199,6 @@ struct PhotosIcon: View {
 
 struct DemoSettings: View {
     @Bindable var session: DemoSession
-    @State private var confirmReset = false
     var body: some View {
         Form {
             Section {
@@ -215,15 +221,38 @@ struct DemoSettings: View {
                 Button { session.sheet = session.isAuthorized ? .activity : .grant } label: {
                     Label("Skydive", systemImage: "checkmark.shield")
                 }
-                Button("Reset Demo", role: .destructive) { confirmReset = true }
+                .accessibilityIdentifier("settings.agentAccess")
             }
             Section {
                 NavigationLink("About this concept") { AboutDemo() }
             }
         }
         .navigationTitle("Settings")
+        .safeAreaInset(edge: .bottom) {
+            ResetDemoButton { session.reset() }
+                .padding(.horizontal, 20)
+                .padding(.vertical, 12)
+        }
+    }
+}
+
+private struct ResetDemoButton: View {
+    let reset: () -> Void
+    @State private var confirmReset = false
+
+    var body: some View {
+        Button(role: .destructive) { confirmReset = true } label: {
+            Label("Reset Demo", systemImage: "arrow.counterclockwise")
+                .font(.headline)
+                .foregroundStyle(.red)
+                .frame(maxWidth: .infinity)
+        }
+        .buttonStyle(.glass)
+        .controlSize(.large)
+        .accessibilityIdentifier("settings.reset")
         .confirmationDialog("Start again?", isPresented: $confirmReset, titleVisibility: .visible) {
-            Button("Reset Demo", role: .destructive) { session.reset() }
+            Button("Reset Demo", role: .destructive, action: reset)
+                .accessibilityIdentifier("settings.confirmReset")
         } message: { Text("Restore the sample photos and clear all demo access and activity.") }
     }
 }

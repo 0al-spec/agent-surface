@@ -395,6 +395,91 @@ final class GrantJourneyTests: XCTestCase {
         XCTAssertFalse(app.buttons["photos.pauseResume"].exists)
     }
 
+    func testSettingsAppearance() throws {
+        continueAfterFailure = false
+        let app = launchWithoutGrant()
+        tap(app.buttons["home.settings"])
+        let picker = app.segmentedControls.firstMatch
+        let options = picker.buttons
+        XCTAssertTrue(options["System"].isSelected)
+        let systemIsDark = XCUIDevice.shared.appearance == .dark
+        tap(options["Light"])
+        XCTAssertTrue(options["Light"].isSelected)
+        capture("s1-settings-light")
+        XCTAssertFalse(try rendersDark(picker))
+        tap(options["Dark"])
+        XCTAssertTrue(options["Dark"].isSelected)
+        capture("s2-settings-dark")
+        XCTAssertTrue(try rendersDark(picker))
+        tap(options["System"])
+        XCTAssertTrue(options["System"].isSelected)
+        capture("s3-settings-system-return")
+        XCTAssertEqual(try rendersDark(picker), systemIsDark)
+        tap(options["Light"])
+        XCTAssertFalse(try rendersDark(picker))
+        tap(options["System"])
+        XCTAssertEqual(try rendersDark(picker), systemIsDark)
+        #if targetEnvironment(simulator)
+        let device = XCUIDevice.shared
+        let updated: Bool
+        do {
+            let original = device.appearance
+            defer { device.appearance = original }
+            device.appearance = systemIsDark ? .light : .dark
+            XCTAssertTrue(options["System"].waitForExistence(timeout: 3))
+            updated = try rendersDark(picker)
+            capture("s4-settings-device-change")
+        }
+        XCTAssertEqual(updated, !systemIsDark)
+        #endif
+        tap(options["Dark"])
+        app.terminate()
+        app.launchArguments = []
+        app.launch()
+        tap(app.buttons["home.settings"])
+        XCTAssertTrue(options["Dark"].isSelected)
+        XCTAssertTrue(try rendersDark(picker))
+    }
+
+    // The selected segment can change while the presented Settings UI stays light.
+    // Sample the whole control so the check is independent of screen coordinates.
+    private func rendersDark(_ element: XCUIElement) throws -> Bool {
+        let image = try XCTUnwrap(element.screenshot().image.cgImage)
+        let context = try XCTUnwrap(CGContext(data: nil, width: 1, height: 1,
+                                              bitsPerComponent: 8, bytesPerRow: 1,
+                                              space: CGColorSpaceCreateDeviceGray(),
+                                              bitmapInfo: CGImageAlphaInfo.none.rawValue))
+        context.interpolationQuality = .high
+        context.draw(image, in: CGRect(x: 0, y: 0, width: 1, height: 1))
+        return try XCTUnwrap(context.data).load(as: UInt8.self) < 128
+    }
+
+    func testSettingsResetConfirmation() {
+        continueAfterFailure = false
+        let app = launchWithoutGrant()
+        tap(app.buttons["home.settings"])
+        let reset = app.buttons["settings.reset"]
+        let access = app.buttons["settings.agentAccess"]
+        tap(access)
+        tap(app.buttons["grant.primary"])
+        tap(reset)
+        XCTAssertTrue(app.staticTexts["Start again?"].waitForExistence(timeout: 3))
+        capture("s5-settings-confirmation")
+        if app.buttons["Cancel"].exists {
+            tap(app.buttons["Cancel"])
+        } else {
+            // A popover dismisses on an outside tap.
+            app.navigationBars["Settings"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        }
+        tap(access)
+        tap(app.navigationBars["Agent Access"].buttons["Close"])
+        tap(reset)
+        tap(app.buttons.matching(identifier: "settings.confirmReset").firstMatch)
+        XCTAssertTrue(app.staticTexts["Start again?"].waitForNonExistence(timeout: 3))
+        tap(access)
+        XCTAssertTrue(app.buttons["grant.primary"].waitForExistence(timeout: 3))
+    }
+
     func testDarkAppearanceGrant() {
         continueAfterFailure = false
         let app = XCUIApplication()

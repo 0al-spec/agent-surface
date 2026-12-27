@@ -147,9 +147,13 @@ pauses. The clock checks expiry every second. Background time is finite.
    documents and receipts without credentials. Open a journal entry to inspect
    both receipts, the exact request/result and their verified hash bindings.
 10. **Collections → Skydive Picks** shows the album actually populated by
-    authorized Organize calls. Open **Settings** to switch appearance or Reset
-    Demo. Relaunch restores the sealed library/Grant/evidence, pauses work and
-    invalidates pending approvals; Resume uses a new session generation.
+    authorized Organize calls. Relaunch restores the sealed library, Grant and
+    evidence, pauses work and invalidates pending approvals. Resume uses a new
+    session generation.
+11. In **Settings**, choose **Light**, **Dark** or **System**. The change takes
+    effect immediately and persists across launches. **Reset Demo** at the bottom
+    asks for confirmation before restoring the samples and clearing access and
+    activity. Your appearance choice stays in place.
 
 The initial library has 36 items, of which 24 match Vacation + Today + Photos.
 Twelve of those are explicitly marked sample duplicates. The third thumbnail
