@@ -5,7 +5,7 @@ struct SkydiveChat: View {
     let session: DemoSession
     let openPhotos: () -> Void
 
-    private static let starter = "Помоги разложить сегодняшние фото по альбомам."
+    private static let starter = String(localized: "Help me organize today’s photos into albums.")
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @FocusState private var composing: Bool
@@ -22,9 +22,9 @@ struct SkydiveChat: View {
         enum Topic { case organize, trash, revoke, other }
 
         var topic: Topic {
-            if text.localizedCaseInsensitiveContains("отозва") { return .revoke }
-            if text.localizedCaseInsensitiveContains("удал") { return .trash }
-            let keywords = ["фото", "альбом", "сним", "photo", "album"]
+            if ["отозва", "отзыв", "revoke"].contains(where: text.localizedCaseInsensitiveContains) { return .revoke }
+            if ["удал", "корзин", "delete", "trash"].contains(where: text.localizedCaseInsensitiveContains) { return .trash }
+            let keywords = ["фото", "альбом", "сним", "photo", "album", "picture"]
             return keywords.contains(where: text.localizedCaseInsensitiveContains) ? .organize : .other
         }
     }
@@ -37,7 +37,7 @@ struct SkydiveChat: View {
                         userBubble(message.text)
                         if message.id == messages.last?.id && thinking {
                             HStack(spacing: 6) {
-                                Text("Думаю")
+                                Text("Thinking")
                                 Image(systemName: "ellipsis")
                                     .symbolEffect(.variableColor.iterative, isActive: !reduceMotion)
                             }
@@ -65,7 +65,7 @@ struct SkydiveChat: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
-                    Button("Новый чат", systemImage: "square.and.pencil") {
+                    Button("New Chat", systemImage: "square.and.pencil") {
                         composing = false
                         draft = ""
                         messages = []
@@ -74,7 +74,7 @@ struct SkydiveChat: View {
                     .accessibilityIdentifier("chat.new")
                 }
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("Закрыть Skydive", systemImage: "xmark", role: .cancel) { dismiss() }
+                    Button("Close Skydive", systemImage: "xmark", role: .cancel) { dismiss() }
                         .accessibilityIdentifier("chat.close")
                 }
             }
@@ -107,9 +107,9 @@ struct SkydiveChat: View {
         VStack(alignment: .leading, spacing: 16) {
             switch message.topic {
             case .revoke:
-                Text("В Photos нажми на имя Skydive над вкладками. Внизу карточки Agent Access выбери Revoke Access.")
+                Text("In Photos, tap Skydive above the tabs. Scroll to the bottom of **Agent Access** and tap **Revoke Access**.")
             case .trash:
-                Text("Я могу переместить дубликаты в корзину только с разрешения. Их можно восстановить в Recently Deleted.")
+                Text("I can move duplicates to Trash if you allow it. You can restore them from **Recently Deleted**.")
             case .organize:
                 Text(message.answer ?? response)
                 if message.answer == nil {
@@ -119,7 +119,7 @@ struct SkydiveChat: View {
                     }
                 }
             case .other:
-                Text("В этом демо я могу помочь с организацией снимков. Попробуй запрос про сегодняшние фото.")
+                Text("In this demo I can organize your photos. Try asking about today’s photos.")
                 if latest { suggestion }
             }
         }
@@ -128,30 +128,30 @@ struct SkydiveChat: View {
 
     private var response: LocalizedStringResource {
         guard session.isAuthorized else {
-            return "Соберу сегодняшние снимки в альбом **Skydive Picks**. Выбери в Photos, какие фото мне можно просматривать и добавлять в альбом."
+            return "I’ll put today’s photos in **Skydive Picks**. Choose which photos I can view and add to the album in Photos."
         }
         guard session.isOrganizing && !session.needsViewAccess else {
-            return "Для этого нужны просмотр снимков и управление альбомами. Изменить разрешения можно в Photos через **Edit Access**."
+            return "I need permission to view photos and manage albums. Tap **Edit Access** in Photos to change these permissions."
         }
         switch session.state {
         case .completed:
-            if session.organizedPhotos.isEmpty { return "Задача завершена. История изменений доступна в Photos в разделе **Activity Log**." }
-            return "Готово! Альбом **Skydive Picks** можно открыть в Photos на вкладке **Collections**."
-        case .paused: return "Организация снимков на паузе. Продолжить можно в Photos."
-        default: return "Добавляю разрешённые снимки в альбом **Skydive Picks**. За ходом работы можно следить в Photos."
+            if session.organizedPhotos.isEmpty { return "Done. You can review the changes in the **Activity Log** in Photos." }
+            return "Done! Open **Collections** in Photos to see **Skydive Picks**."
+        case .paused: return "I’ve paused work on the album. You can resume in Photos."
+        default: return "I’m adding your selected photos to **Skydive Picks**. You can follow my progress in Photos."
         }
     }
 
     private var welcome: some View {
         VStack(spacing: 12) {
-            Text("Чем помочь?").font(.title2.weight(.medium))
+            Text("How can I help?").font(.title2.weight(.medium))
             suggestion
         }
         .padding(.horizontal, 24)
     }
 
     private var suggestion: some View {
-        Button("Разобрать сегодняшние фото", systemImage: "photo.on.rectangle") {
+        Button("Organize today’s photos", systemImage: "photo.on.rectangle") {
             send(Self.starter)
         }
         .buttonStyle(.glass)
@@ -161,16 +161,16 @@ struct SkydiveChat: View {
     private var composer: some View {
         HStack(spacing: 6) {
             Menu {
-                Button("Разобрать сегодняшние фото", systemImage: "photo.on.rectangle") { send(Self.starter) }
-                Button("Можно ли удалить фото?", systemImage: "trash") { send("Можно ли удалить фото?") }
-                Button("Как отозвать доступ?", systemImage: "lock") { send("Как отозвать доступ?") }
+                Button("Organize today’s photos", systemImage: "photo.on.rectangle") { send(Self.starter) }
+                Button("Can you delete photos?", systemImage: "trash") { send(String(localized: "Can you delete photos?")) }
+                Button("How do I revoke access?", systemImage: "lock") { send(String(localized: "How do I revoke access?")) }
             } label: {
                 Image(systemName: "plus").font(.title3).frame(width: 44, height: 44)
             }
-            .accessibilityLabel("Примеры запросов")
+            .accessibilityLabel("Suggested prompts")
             .accessibilityIdentifier("chat.prompts")
             .disabled(thinking)
-            TextField("Сообщение Skydive", text: $draft, axis: .vertical)
+            TextField("Message Skydive", text: $draft, axis: .vertical)
                 .focused($composing)
                 .lineLimit(1...4)
                 .accessibilityIdentifier("chat.input")
@@ -182,7 +182,7 @@ struct SkydiveChat: View {
                     .frame(width: 44, height: 44)
             }
             .disabled(thinking || draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-            .accessibilityLabel("Отправить")
+            .accessibilityLabel("Send")
             .accessibilityIdentifier("chat.send")
         }
         .buttonStyle(.plain)
@@ -234,11 +234,11 @@ private struct PhotosRequest: View {
             if session.isAuthorized && session.isOrganizing && !session.needsViewAccess && session.state != .completed {
                 ProgressView(value: Double(session.progress), total: Double(max(1, session.workTotal)))
                     .tint(session.state == .paused ? .orange : .green)
-                    .accessibilityLabel("Обработано снимков")
+                    .accessibilityLabel("Photos processed")
             }
             Button(action: openPhotos) {
                 HStack(spacing: 8) {
-                    Text(session.isAuthorized ? "Открыть в Photos" : "Настроить доступ в Photos")
+                    Text(session.isAuthorized ? "Open in Photos" : "Set Up Access in Photos")
                     Image(systemName: "arrow.up.right").font(.subheadline.weight(.semibold))
                 }
                 .font(.subheadline.weight(.semibold))
@@ -256,13 +256,13 @@ private struct PhotosRequest: View {
     }
 
     private var detail: LocalizedStringResource {
-        guard session.isAuthorized else { return "Сегодня · Фото и альбомы" }
-        if session.needsViewAccess { return "Нужен доступ к просмотру" }
-        if !session.isOrganizing { return "Нет доступа к альбомам" }
+        guard session.isAuthorized else { return "Today · Photos and albums" }
+        if session.needsViewAccess { return "View access required" }
+        if !session.isOrganizing { return "No access to albums" }
         switch session.state {
-        case .paused: return "Пауза · \(session.progress) из \(session.workTotal)"
-        case .completed: return "Обработано · \(session.progress)"
-        default: return "Добавлено \(session.progress) из \(session.workTotal)"
+        case .paused: return "Paused · \(session.progress) of \(session.workTotal)"
+        case .completed: return "Processed · \(session.progress)"
+        default: return "Added \(session.progress) of \(session.workTotal)"
         }
     }
 }

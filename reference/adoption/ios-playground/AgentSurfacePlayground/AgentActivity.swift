@@ -67,9 +67,6 @@ struct AgentActivityBar: View {
     private func detail(for activity: AgentActivityAttributes.ContentState) -> LocalizedStringResource {
         switch activity.status {
         case .completed:
-            if activity.progress == 1 {
-                return activity.organizing ? "Organized 1 photo" : "Reviewed 1 photo"
-            }
             return activity.organizing ? "Organized \(activity.progress) photos" : "Reviewed \(activity.progress) photos"
         case .paused: return "Paused"
         default: return activity.title
@@ -88,10 +85,10 @@ struct ActivitySheet: View {
                     PassportHeader()
                     GrantStatusRow(session: session)
                     AgentProgressRow(session: session)
-                    LabeledContent("Processing", value: "On this device")
-                    LabeledContent("Live Activity", value: session.liveActivityMessage)
+                    LabeledContent("Processing", value: String(localized: "On this device"))
+                    LabeledContent("Live Activity", value: String(localized: session.liveActivityMessage))
                         .accessibilityIdentifier("activity.systemStatus")
-                        .accessibilityValue(session.liveActivityMessage)
+                        .accessibilityValue(Text(session.liveActivityMessage))
                     if !session.usesNativeActivity && (session.state == .running || session.state == .paused) {
                         Button("Show Live Activity") { DemoRuntime.shared.retryLiveActivity() }
                     }
@@ -297,9 +294,9 @@ private struct RecentProgressRow: View {
 
     private var title: LocalizedStringResource {
         if action == .organize {
-            return count == 1 ? "Organized 1 photo" : "Organized \(count) photos"
+            return "Organized \(count) photos"
         }
-        return count == 1 ? "Viewed 1 photo" : "Viewed \(count) photos"
+        return "Viewed \(count) photos"
     }
 }
 
@@ -360,7 +357,7 @@ struct ReceiptDetail: View {
             }
             Section {
                 LabeledContent("Agent", value: "Skydive")
-                LabeledContent("Application", value: "Photos")
+                LabeledContent("Application", value: String(localized: "Photos"))
                 LabeledContent("Time") { Text(receipt.date, style: .time) }
                 LabeledContent("Record ID", value: String(receipt.id.uuidString.prefix(8)))
             } header: { Text("Record") }
@@ -504,7 +501,7 @@ private struct ChangeRow: View {
             VStack(alignment: .leading, spacing: 3) {
                 Text(change.destination).font(.headline)
                 HStack(spacing: 4) {
-                    Text(change.sources.count == 1 ? "1 photo" : "\(change.sources.count) photos")
+                    Text("\(change.sources.count) photos")
                     Text("·")
                     Text(change.date, format: .dateTime.month(.abbreviated).day().hour().minute())
                 }
@@ -530,7 +527,7 @@ private struct ChangeReview: View {
         ScrollView {
             VStack(spacing: 16) {
                 VStack(spacing: 6) {
-                    Text(change.sources.count == 1 ? "1 photo" : "\(change.sources.count) photos")
+                    Text("\(change.sources.count) photos")
                         .font(.title2.bold())
                     Text(change.action == .organize
                          ? "Remove these items from Skydive Picks. The originals stay in Photos."
@@ -578,7 +575,7 @@ struct RecentlyDeletedSheet: View {
                                     .frame(width: 48, height: 48).clipShape(.rect(cornerRadius: 8))
                                 VStack(alignment: .leading, spacing: 3) {
                                     Text(photo.displayName).font(.subheadline)
-                                    Text(photo.album.rawValue).font(.caption).foregroundStyle(.secondary)
+                                    Text(photo.album.title).font(.caption).foregroundStyle(.secondary)
                                 }
                                 Spacer()
                                 Button { session.restorePhotos([photo.id]) } label: {

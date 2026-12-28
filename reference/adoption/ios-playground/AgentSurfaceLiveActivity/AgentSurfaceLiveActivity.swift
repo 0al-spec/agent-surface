@@ -125,17 +125,26 @@ private struct ActivityControls: View {
             if context.state.canPauseOrResume && !context.isStale {
                 Button(intent: SetAgentPausedIntent(grantID: context.attributes.grantID,
                                                    paused: context.state.status == .running)) {
-                    Label(context.state.status == .running ? "Pause" : "Resume",
-                          systemImage: context.state.status == .running ? "pause.fill" : "play.fill")
-                        .frame(maxWidth: .infinity)
+                    Label {
+                        Text(context.state.status == .running ? "Pause" : "Resume")
+                    } icon: {
+                        Image(systemName: context.state.status == .running ? "pause.fill" : "play.fill")
+                    }
+                    .frame(maxWidth: .infinity)
                 }
                 .accessibilityIdentifier("liveActivity.pauseResume")
             }
             Link(destination: context.attributes.activityURL) {
-                Label(context.state.status == .needsAccess ? "Review Access" : "Access", systemImage: "checkmark.shield")
-                    .frame(maxWidth: .infinity)
+                Label {
+                    Text(context.state.status == .needsAccess ? "Review Access" : "Access")
+                } icon: {
+                    Image(systemName: "checkmark.shield")
+                }
+                .frame(maxWidth: .infinity)
             }
         }
+        .lineLimit(1)
+        .minimumScaleFactor(0.8)
         .font(.subheadline.weight(.medium))
         .buttonStyle(.bordered)
         .controlSize(.small)

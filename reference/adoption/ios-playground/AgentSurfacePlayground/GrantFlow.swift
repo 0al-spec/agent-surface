@@ -7,7 +7,11 @@ struct GrantFlow: View {
     @State private var draft: GrantDraft
     @State private var scopeDraft: PhotoScope
     @State private var step = GrantStep.overview
-    @State private var detent = PresentationDetent.height(520)
+    // Leave room for a two-line title and longer explanations in Russian.
+    private static let summaryHeight: CGFloat = Bundle.main.preferredLocalizations.first == "ru" ? 580 : 520
+    private static let summaryDetent = PresentationDetent.height(summaryHeight)
+    private static let detailsDetent = PresentationDetent.height(summaryHeight + 60)
+    @State private var detent = summaryDetent
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -53,7 +57,7 @@ struct GrantFlow: View {
             footer
         }
         .frame(maxWidth: 560).frame(maxWidth: .infinity)
-        .presentationDetents(dynamicTypeSize > .large ? [.large] : [.height(520), .height(580), .height(740)], selection: $detent)
+        .presentationDetents(dynamicTypeSize > .large ? [.large] : [Self.summaryDetent, Self.detailsDetent, .height(740)], selection: $detent)
         .presentationContentInteraction(.scrolls)
         .presentationBackground(.regularMaterial)
         .presentationCornerRadius(42)
@@ -106,9 +110,9 @@ struct GrantFlow: View {
         case .overview:
             let photos = session.matching(draft.scope)
             if photos.contains(where: \.isVideo) {
-                return photos.count == 1 ? "Allow 1 Item" : "Allow \(photos.count) Items"
+                return "Allow \(photos.count) Items"
             }
-            return photos.count == 1 ? "Allow 1 Photo" : "Allow \(photos.count) Photos"
+            return "Allow \(photos.count) Photos"
         case .permissions: return "Done"
         case .presets: return nil
         case .scope: return "Apply Scope"
@@ -144,12 +148,13 @@ struct GrantFlow: View {
     private func updateDetent() {
         if dynamicTypeSize > .large { detent = .large; return }
         switch step {
-        case .overview: detent = .height(draft.preset == .custom ? 580 : 520)
-        case .permissions: detent = .height(580)
-        case .presets: detent = .height(520)
+        case .overview: detent = draft.preset == .custom ? Self.detailsDetent : Self.summaryDetent
+        case .permissions: detent = Self.detailsDetent
+        case .presets: detent = Self.summaryDetent
         case .scope: detent = .height(740)
         }
     }
+
 }
 
 private struct GrantHeading: View {
@@ -233,7 +238,7 @@ private struct GrantSummary: View {
                         SelectionThumbnails(photos: photos)
                     }
                     VStack(alignment: .leading, spacing: 1) {
-                        Text(draft.scope.album == .all ? draft.scope.date.rawValue : draft.scope.summary)
+                        Text(draft.scope.album == .all ? String(localized: draft.scope.date.title) : draft.scope.summary)
                             .font(.body.weight(.medium))
                         Text(countLabel).font(.subheadline).foregroundStyle(.secondary)
                     }
@@ -272,9 +277,9 @@ private struct GrantSummary: View {
 
     private var countLabel: LocalizedStringResource {
         if photos.contains(where: \.isVideo) {
-            return photos.count == 1 ? "1 item selected" : "\(photos.count) items selected"
+            return "\(photos.count) items selected"
         }
-        return photos.count == 1 ? "1 photo selected" : "\(photos.count) photos selected"
+        return "\(photos.count) photos selected"
     }
 }
 
@@ -338,6 +343,10 @@ private struct PresetList: View {
 }
 
 private struct PermissionEditor: View {
+    @Environment(\.locale) private var locale
+    @State private var availableWidth: CGFloat = 0
+    // A segmented control gives all three labels the width of the longest one.
+    private var pickerWidth: CGFloat { locale.language.languageCode == "ru" ? 234 : 166 }
     @Binding var draft: GrantDraft
     let openPresets: () -> Void
 
@@ -357,11 +366,13 @@ private struct PermissionEditor: View {
             }
             GrantGroup {
                 ForEach(PhotoAction.allCases) { action in
-                    PermissionRow(action: action, rule: $draft[rule: action])
+                    PermissionRow(action: action, rule: $draft[rule: action],
+                                  pickerWidth: availableWidth >= pickerWidth + 120 ? pickerWidth : nil)
                         .frame(minHeight: 48)
                     if action != .delete { Divider().padding(.leading, 34) }
                 }
             }
+            .onGeometryChange(for: CGFloat.self) { $0.size.width - 28 } action: { availableWidth = $0 }
             Text("Ask requires your confirmation. Trash moves items to Recently Deleted. Photos records actions in Activity Log.")
                 .font(.footnote).foregroundStyle(.secondary).padding(.horizontal, 4)
         }
@@ -381,23 +392,24 @@ struct PermissionRow: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     let action: PhotoAction
     @Binding var rule: AccessRule
+    let pickerWidth: CGFloat?
+
     var body: some View {
         Group {
-            if dynamicTypeSize > .large {
-                VStack(alignment: .leading, spacing: 8) {
-                    Label { Text(action.title) } icon: { Image(systemName: action.symbol) }
-                    RulePicker(action: action, rule: $rule)
-                }
-            } else {
-                HStack(spacing: 12) {
+            if let pickerWidth, dynamicTypeSize <= .large {
+                HStack(spacing: 10) {
                     Label { Text(action.title).font(.subheadline) } icon: {
                         Image(systemName: action.symbol).frame(width: 20)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .fixedSize(horizontal: false, vertical: true)
-                    RulePicker(action: action, rule: $rule).frame(width: 166)
+                    RulePicker(action: action, rule: $rule).frame(width: pickerWidth)
                 }
-                .frame(maxWidth: .infinity)
+            } else {
+                VStack(alignment: .leading, spacing: 8) {
+                    Label { Text(action.title) } icon: { Image(systemName: action.symbol) }
+                    RulePicker(action: action, rule: $rule)
+                }
             }
         }
         .padding(.vertical, 6)
@@ -427,21 +439,21 @@ private struct ScopeEditor: View {
             GrantGroup {
                 LabeledContent {
                     Picker("Album", selection: $scope.album) {
-                        ForEach(ScopeAlbum.allCases) { Text($0.rawValue).tag($0) }
+                        ForEach(ScopeAlbum.allCases) { Text($0.title).tag($0) }
                     }.labelsHidden().pickerStyle(.menu)
                 } label: { Label("Album", systemImage: "folder") }
                 .frame(minHeight: 44)
                 Divider().padding(.leading, 34)
                 LabeledContent {
                     Picker("Date taken", selection: $scope.date) {
-                        ForEach(ScopeDate.allCases) { Text($0.rawValue).tag($0) }
+                        ForEach(ScopeDate.allCases) { Text($0.title).tag($0) }
                     }.labelsHidden().pickerStyle(.menu).accessibilityIdentifier("scope.date")
                 } label: { Label("Date taken", systemImage: "calendar") }
                 .frame(minHeight: 44)
                 Divider().padding(.leading, 34)
                 LabeledContent {
                     Picker("Media type", selection: $scope.media) {
-                        ForEach(ScopeMedia.allCases) { Text($0.rawValue).tag($0) }
+                        ForEach(ScopeMedia.allCases) { Text($0.title).tag($0) }
                     }.labelsHidden().pickerStyle(.menu)
                 } label: { Label("Media type", systemImage: "photo") }
                 .frame(minHeight: 44)

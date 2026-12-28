@@ -2,9 +2,12 @@ import XCTest
 
 @MainActor
 final class GrantJourneyTests: XCTestCase {
-    private func launchWithoutGrant() -> XCUIApplication {
+    private let english = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+    private let russian = ["-AppleLanguages", "(ru)", "-AppleLocale", "ru_RU"]
+
+    private func launchWithoutGrant(language: [String]? = nil) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["--reset-demo"]
+        app.launchArguments = (language ?? english) + ["--reset-demo"]
         app.launch()
         let chat = app.buttons["home.skydive"]
         XCTAssertTrue(chat.waitForExistence(timeout: 5))
@@ -17,6 +20,77 @@ final class GrantJourneyTests: XCTestCase {
             XCTAssertEqual(chat.value as? String ?? "", "")
         }
         return app
+    }
+
+    func testRussianChatAndGrantSurviveLanguageChange() {
+        continueAfterFailure = false
+        let app = launchWithoutGrant(language: russian)
+        XCTAssertEqual(app.buttons["home.photos"].label, "Фото")
+        tap(app.buttons["home.settings"])
+        XCTAssertTrue(app.segmentedControls.buttons["Системное"].exists)
+        XCTAssertEqual(app.buttons["settings.reset"].label, "Сбросить демо")
+        XCTAssertTrue(app.buttons["settings.reset"].isHittable)
+        capture("ru-settings")
+        tap(app.navigationBars.buttons.element(boundBy: 0))
+        tap(app.buttons["home.skydive"])
+        let request = app.buttons["chat.photos"]
+        XCTAssertTrue(request.waitForExistence(timeout: 5))
+        XCTAssertEqual(request.label, "Настроить доступ в «Фото»")
+        XCTAssertTrue(app.staticTexts["chat.question"].label.contains("сегодняшние фото"))
+        capture("ru-chat")
+        tap(request)
+        let primary = app.buttons["grant.primary"]
+        XCTAssertTrue(primary.waitForExistence(timeout: 5))
+        XCTAssertEqual(primary.label, "Разрешить доступ к 24 фото")
+        XCTAssertLessThan(app.buttons["grant.duration"].frame.maxY, primary.frame.minY)
+        capture("ru-grant")
+        tap(app.buttons["grant.permissions"])
+        XCTAssertTrue(app.segmentedControls["permission.delete"].buttons["Спросить"].isSelected)
+        let picker = app.segmentedControls["permission.delete"]
+        XCTAssertGreaterThan(picker.frame.width, 210)
+        XCTAssertEqual(picker.frame.minX, app.segmentedControls["permission.organize"].frame.minX, accuracy: 1)
+        capture("ru-permissions")
+        tap(app.buttons["permissions.presets"])
+        XCTAssertTrue(app.buttons["preset.organize"].waitForExistence(timeout: 3))
+        capture("ru-presets")
+        tap(app.buttons["preset.organize"])
+        tap(primary)
+        tap(app.buttons["permissions.scope"])
+        let bill = app.buttons["scope.item.2"]
+        XCTAssertTrue(bill.label.contains("Счёт по ипотеке"))
+        tap(bill)
+        XCTAssertTrue(app.staticTexts["Выбрано 23 из 24"].exists)
+        capture("ru-scope")
+        tap(primary)
+        XCTAssertEqual(primary.label, "Разрешить доступ к 23 фото")
+        tap(primary)
+        tap(app.buttons["photos.pauseResume"])
+        tap(app.buttons["photos.agentAccess"])
+        XCTAssertTrue(app.navigationBars["Доступ агента"].waitForExistence(timeout: 4))
+        XCTAssertTrue(app.staticTexts["Все фото · Сегодня"].exists)
+        XCTAssertEqual(app.buttons["activity.pauseResume"].label, "Продолжить")
+        capture("ru-access")
+        for _ in 0..<3 where !app.buttons["activity.protocol"].isHittable { app.swipeUp() }
+        tap(app.buttons["activity.protocol"])
+        XCTAssertTrue(app.navigationBars["Подробности протокола"].waitForExistence(timeout: 3))
+        for _ in 0..<4 where !app.buttons["protocol.checkScope"].isHittable { app.swipeUp() }
+        tap(app.buttons["protocol.checkScope"])
+        XCTAssertTrue(app.staticTexts["protocol.scopeResult"].label.contains("Счёт по ипотеке"))
+        capture("ru-denial")
+
+        // A language change must keep the grant, its scope, the pause and the activity log.
+        app.terminate()
+        app.launchArguments = english
+        app.launch()
+        tap(app.buttons["home.photos"])
+        tap(app.buttons["photos.agentAccess"])
+        XCTAssertTrue(app.navigationBars["Agent Access"].waitForExistence(timeout: 4))
+        XCTAssertTrue(app.staticTexts["23 matching items"].exists)
+        XCTAssertEqual(app.buttons["activity.pauseResume"].label, "Resume")
+        for _ in 0..<5 where !app.buttons["activity.log"].isHittable { app.swipeUp() }
+        tap(app.buttons["activity.log"])
+        XCTAssertTrue(app.staticTexts["Access granted"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.staticTexts["Blocked · resource out of scope"].exists)
     }
 
     func testHomeDockAndSearch() {
@@ -68,7 +142,7 @@ final class GrantJourneyTests: XCTestCase {
     private func checkActivityBar(appearance: String, organize: Bool) {
         continueAfterFailure = false
         let app = XCUIApplication()
-        app.launchArguments = ["--reset-demo"]
+        app.launchArguments = english + ["--reset-demo"]
         app.launch()
         tap(app.buttons["home.settings"])
         tap(app.segmentedControls.buttons[appearance])
@@ -202,7 +276,7 @@ final class GrantJourneyTests: XCTestCase {
     func testExecutingASPGrantAndReceiptInspector() {
         continueAfterFailure = false
         let app = XCUIApplication()
-        app.launchArguments = ["--reset-demo"]
+        app.launchArguments = english + ["--reset-demo"]
         app.launch()
         let skydive = app.buttons["home.skydive"]
         XCTAssertTrue(skydive.waitForExistence(timeout: 5))
@@ -236,7 +310,7 @@ final class GrantJourneyTests: XCTestCase {
         XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "resource_out_of_scope")).firstMatch.exists)
         capture("44-asp-runtime-receipt")
         app.terminate()
-        app.launchArguments = []
+        app.launchArguments = english
         app.launch()
         tap(app.buttons["home.photos"])
         tap(app.buttons["photos.agentAccess"])
@@ -342,7 +416,7 @@ final class GrantJourneyTests: XCTestCase {
     func testCardKeepsShellAndCancelsScopeDraft() {
         continueAfterFailure = false
         let app = XCUIApplication()
-        app.launchArguments = ["--reset-demo"]
+        app.launchArguments = english + ["--reset-demo"]
         app.launch()
         tap(app.buttons["home.photos"])
         tap(app.buttons["photos.agentAccess"])
@@ -434,7 +508,7 @@ final class GrantJourneyTests: XCTestCase {
         #endif
         tap(options["Dark"])
         app.terminate()
-        app.launchArguments = []
+        app.launchArguments = english
         app.launch()
         tap(app.buttons["home.settings"])
         XCTAssertTrue(options["Dark"].isSelected)
@@ -483,7 +557,7 @@ final class GrantJourneyTests: XCTestCase {
     func testDarkAppearanceGrant() {
         continueAfterFailure = false
         let app = XCUIApplication()
-        app.launchArguments = ["--reset-demo"]
+        app.launchArguments = english + ["--reset-demo"]
         app.launch()
         tap(app.buttons["home.settings"])
         tap(app.segmentedControls.buttons["Dark"])
@@ -516,7 +590,7 @@ final class GrantJourneyTests: XCTestCase {
     func testDeniedViewOffersAccessReview() {
         continueAfterFailure = false
         let app = XCUIApplication()
-        app.launchArguments = ["--reset-demo"]
+        app.launchArguments = english + ["--reset-demo"]
         app.launch()
         tap(app.buttons["home.photos"])
         tap(app.buttons["photos.agentAccess"])
@@ -617,7 +691,7 @@ final class GrantJourneyTests: XCTestCase {
     func testSkydiveNewChatAndManualPrompt() {
         continueAfterFailure = false
         let app = XCUIApplication()
-        app.launchArguments = ["--reset-demo"]
+        app.launchArguments = english + ["--reset-demo"]
         app.launch()
         tap(app.buttons["home.settings"])
         tap(app.segmentedControls.buttons["Dark"])
@@ -649,7 +723,7 @@ final class GrantJourneyTests: XCTestCase {
     func testSkydiveChatRequestsOrganizationInPhotos() {
         continueAfterFailure = false
         let app = XCUIApplication()
-        app.launchArguments = ["--reset-demo"]
+        app.launchArguments = english + ["--reset-demo"]
         app.launch()
         tap(app.buttons["home.skydive"])
         let request = app.buttons["chat.photos"]
@@ -698,7 +772,7 @@ final class GrantJourneyTests: XCTestCase {
     func testNativeLiveActivityPauseResumeAndDeepLink() {
         continueAfterFailure = false
         let app = XCUIApplication()
-        app.launchArguments = ["--reset-demo"]
+        app.launchArguments = english + ["--reset-demo"]
         app.launch()
         tap(app.buttons["home.skydive"])
         tap(app.buttons["chat.photos"])
@@ -801,7 +875,7 @@ final class GrantJourneyTests: XCTestCase {
     func testRestoreBatchFromActivityLogAfterRevoking() {
         continueAfterFailure = false
         let app = XCUIApplication()
-        app.launchArguments = ["--reset-demo"]
+        app.launchArguments = english + ["--reset-demo"]
         app.launch()
         tap(app.buttons["home.skydive"])
         tap(app.buttons["chat.photos"])
@@ -852,9 +926,6 @@ final class GrantJourneyTests: XCTestCase {
 
     private func capture(_ name: String) {
         let screenshot = XCUIScreen.main.screenshot()
-        let file = FileManager.default.temporaryDirectory.appendingPathComponent(name + ".png")
-        try? screenshot.pngRepresentation.write(to: file)
-        print("SCREENSHOT: \(file.path)")
         let attachment = XCTAttachment(screenshot: screenshot)
         attachment.name = name
         attachment.lifetime = .keepAlways

@@ -117,7 +117,7 @@ enum ASPAuthorization {
                 try storage.save(restored)
                 state = restored
             }
-        } catch { startupFailure = "Protocol storage could not be opened. Access is disabled. Reset Demo to start a new local ledger." }
+        } catch { startupFailure = String(localized: "Protocol storage could not be opened. Access is disabled. Reset Demo to start a new local ledger.") }
     }
 
     var active: ASPGrantRecord? { state.grant }

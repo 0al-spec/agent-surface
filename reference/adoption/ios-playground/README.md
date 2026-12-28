@@ -73,14 +73,26 @@ assertions, logs, screenshots and result bundles remain enabled. On the project
 owner's Mac, follow the global TB5 build/cache instructions before running a
 build; the example paths above are placeholders, not permission to bypass them.
 
+## Language
+
+The demo and its Live Activity support English and Russian. Set the app
+language in iOS Settings, or choose the App Language in the Xcode scheme’s
+Run options. English is the development language. The instructions below
+use the English labels.
+
+Both targets use `Shared/Localizable.xcstrings`. The UI translates sample
+names, permission summaries and activity entries. Changing the language
+keeps the existing grant and its photo IDs. Protocol JSON, identifiers,
+hashes and the exported evidence stay in their original form.
+
 ## Start from Skydive
 
 1. Tap the black **Skydive** icon at the right end of the Dock. The chat starts
-   with a Russian request to organize today's photos. To replay it, tap the
+   with a request to organize today's photos. To replay it, tap the
    new-chat button, then choose the suggestion or type a photo request.
    Replies are scripted locally. The transcript lasts until you close the
    chat or start a new one.
-2. Tap **Настроить доступ в Photos** in the reply. Photos proposes **Organize**
+2. Tap **Set Up Access in Photos** in the reply. Photos proposes **Organize**
    for photos taken today across all albums. Tap **Allow 24 Photos** to
    authorize the task immediately. To narrow access first, tap **Today**,
    uncheck the **Mortgage statement** in the first row and tap **Apply Scope**.
@@ -89,7 +101,7 @@ build; the example paths above are placeholders, not permission to bypass them.
    The count reflects the current sample library. Declining leaves Photos open
    without issuing a Grant. The chat itself cannot issue one.
 3. Close Photos to see the same task in the conversation. With an existing
-   Grant, **Открыть в Photos** opens Agent Access, including when the current
+   Grant, **Open in Photos** opens Agent Access, including when the current
    permissions are insufficient. Changes require a new confirmation in Photos.
 
 The simulated home screen keeps Photos and Settings below the two widgets.

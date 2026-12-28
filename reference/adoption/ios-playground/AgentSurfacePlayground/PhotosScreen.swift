@@ -20,7 +20,7 @@ struct PhotosScreen: View {
                     }
                     .accessibilityIdentifier("photos.library")
                     .modifier(PhotosHeading(title: "Library", detail: filter == .all
-                        ? "\(photos.count) items" : "\(filter.rawValue) · \(photos.count)"))
+                        ? "\(photos.count) items" : "\(String(localized: filter.title)) · \(photos.count)"))
                     .toolbar { controls(showsFilter: true) }
                 }
             }
@@ -61,7 +61,7 @@ struct PhotosScreen: View {
                 if showsFilter {
                     Picker("Filter library", selection: $filter) {
                         ForEach(LibraryFilter.allCases, id: \.self) { filter in
-                            Text(filter.rawValue).tag(filter)
+                            Text(filter.title).tag(filter)
                         }
                     }
                     Divider()
@@ -90,13 +90,13 @@ struct PhotosScreen: View {
 
 private struct PhotosHeading: ViewModifier {
     let title: LocalizedStringResource
-    let detail: String
+    let detail: LocalizedStringResource
     @Environment(\.dynamicTypeSize) private var typeSize
 
     func body(content: Content) -> some View {
         let screen = content.navigationTitle(Text(title))
         if typeSize > .large {
-            screen.navigationSubtitle(detail).toolbarTitleDisplayMode(.inlineLarge)
+            screen.navigationSubtitle(Text(detail)).toolbarTitleDisplayMode(.inlineLarge)
         } else {
             screen
                 .navigationBarTitleDisplayMode(.inline)
@@ -119,8 +119,12 @@ private struct PhotosHeading: ViewModifier {
     }
 }
 
-private enum LibraryFilter: String, CaseIterable {
-    case all = "All", favorites = "Favorites", videos = "Videos"
+private enum LibraryFilter: CaseIterable {
+    case all, favorites, videos
+
+    var title: LocalizedStringResource {
+        switch self { case .all: "All"; case .favorites: "Favorites"; case .videos: "Videos" }
+    }
 
     func includes(_ photo: DemoPhoto) -> Bool {
         switch self {
@@ -138,10 +142,10 @@ private struct PhotoSearch: View {
 
     var body: some View {
         let term = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        let picks = "Skydive Picks".localizedCaseInsensitiveContains(term) ? session.organizedPhotos : []
+        let picks = String(localized: "Skydive Picks").localizedCaseInsensitiveContains(term) ? session.organizedPhotos : []
         let matches = session.photos.filter {
             term.isEmpty || $0.displayName.localizedCaseInsensitiveContains(term)
-                || $0.album.rawValue.localizedCaseInsensitiveContains(term)
+                || String(localized: $0.album.title).localizedCaseInsensitiveContains(term)
                 || picks.contains($0)
         }
         ScrollView {
@@ -203,20 +207,21 @@ private struct MortgageStatement: View {
                     Image(systemName: "house.fill")
                         .font(.system(size: side * 0.22, weight: .medium))
                         .foregroundStyle(blue.gradient)
-                    Text(verbatim: "Mortgage")
+                    Text("Mortgage")
                         .font(.system(size: side * 0.122, weight: .bold, design: .rounded))
                     Rectangle().fill(ink.opacity(0.16))
                         .frame(width: side * 0.54, height: max(0.5, side * 0.006))
                     VStack(spacing: side * 0.008) {
-                        Text(verbatim: "AMOUNT DUE")
+                        Text("AMOUNT DUE")
                             .font(.system(size: side * 0.045, weight: .semibold))
                             .tracking(side * 0.005)
                             .foregroundStyle(ink.opacity(0.65))
-                        Text(verbatim: "$1,840.00")
+                        Text(1840, format: .currency(code: "USD"))
                             .font(.system(size: side * 0.098, weight: .bold, design: .rounded))
                     }
                 }
                 .lineLimit(1)
+                .minimumScaleFactor(0.7)
                 .foregroundStyle(ink)
                 .frame(width: side * 0.71, height: side * 0.8)
                 .background(.white, in: .rect(cornerRadius: side * 0.065))
@@ -285,13 +290,13 @@ struct PhotoCollections: View {
         }
     }
 
-    private func album(_ title: String, cover: String, large: Bool = false,
+    private func album(_ title: LocalizedStringResource, cover: String, large: Bool = false,
                        photos: @escaping () -> [DemoPhoto]) -> some View {
         let preview = photos()
         return NavigationLink {
             let current = photos()
             ScrollView { PhotoGrid(photos: current, selection: $selection) }
-                .navigationTitle(title)
+                .navigationTitle(Text(title))
                 .navigationSubtitle("\(current.count) items")
                 .navigationBarTitleDisplayMode(.inline)
         } label: {
@@ -342,7 +347,7 @@ private struct CollectionRow<Content: View>: View {
 }
 
 private struct CollectionTile: View {
-    let title: String
+    let title: LocalizedStringResource
     let photo: DemoPhoto?
     var symbol = "photo"
     var large = false
@@ -390,7 +395,7 @@ struct PhotoDetail: View {
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) { SheetCloseButton() }
                 ToolbarItem(placement: .bottomBar) {
-                    Label(photo.album.rawValue, systemImage: "folder")
+                    Label(String(localized: photo.album.title), systemImage: "folder")
                 }
             }
             .preferredColorScheme(.dark)

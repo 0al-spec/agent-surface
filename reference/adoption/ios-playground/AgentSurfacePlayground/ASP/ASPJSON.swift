@@ -103,7 +103,44 @@ extension Data {
 struct ASPFailure: Error, LocalizedError, Equatable {
     let code: String
     init(_ code: String) { self.code = code }
-    var errorDescription: String? { "ASP: \(code.replacingOccurrences(of: "_", with: " "))" }
+    var errorDescription: String? { "ASP: \(message)" }
+
+    // Keep the original code in protocol documents and expose a readable reason in the UI.
+    var message: String {
+        switch code {
+        case "consent_invalid": String(localized: "consent is no longer valid")
+        case "consent_scope_changed": String(localized: "the selection has changed")
+        case "no_actions_selected": String(localized: "choose at least one action")
+        case "empty_photo_scope": String(localized: "select at least one item")
+        case "grant_required": String(localized: "access required")
+        case "grant_inactive": String(localized: "access is no longer active")
+        case "grant_revoked": String(localized: "access was revoked")
+        case "grant_expired": String(localized: "access has expired")
+        case "grant_binding_mismatch": String(localized: "this request does not match the grant")
+        case "credential_invalid": String(localized: "invalid credential")
+        case "surface_incompatible": String(localized: "incompatible ASP surface")
+        case "session_invalid": String(localized: "invalid session")
+        case "action_denied": String(localized: "action denied")
+        case "schema_invalid": String(localized: "invalid data format")
+        case "resource_out_of_scope": String(localized: "resource out of scope")
+        case "resource_unavailable": String(localized: "item unavailable")
+        case "agent_paused": String(localized: "agent paused")
+        case "approval_required": String(localized: "approval required")
+        case "approval_invalid": String(localized: "approval is no longer valid")
+        case "view_access_required": String(localized: "view access required")
+        case "change_unavailable": String(localized: "this change can no longer be undone")
+        case "local_ledger_full": String(localized: "the activity log is full")
+        case "storage_unavailable": String(localized: "storage unavailable")
+        case "store_version_unsupported": String(localized: "unsupported storage version")
+        case "secure_store_unavailable": String(localized: "secure storage unavailable")
+        case "identity_invalid": String(localized: "agent identity could not be verified")
+        case "integrity_mismatch": String(localized: "integrity check failed")
+        case "result_verification_failed": String(localized: "result verification failed")
+        case "idempotency_conflict": String(localized: "request identifier already used for a different action")
+        case "authorization_failed": String(localized: "authorization failed")
+        default: code
+        }
+    }
 }
 
 enum ASPContract {

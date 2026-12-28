@@ -272,9 +272,9 @@ private struct HomeSearch: View {
         .accessibilityAction(.escape, close)
     }
 
-    @ViewBuilder private func result<Icon: View>(_ title: String, action: @escaping () -> Void,
+    @ViewBuilder private func result<Icon: View>(_ title: LocalizedStringResource, action: @escaping () -> Void,
                                                  @ViewBuilder icon: () -> Icon) -> some View {
-        if query.isEmpty || title.localizedCaseInsensitiveContains(query) {
+        if query.isEmpty || String(localized: title).localizedCaseInsensitiveContains(query) {
             Button {
                 close()
                 action()
@@ -289,7 +289,7 @@ private struct HomeSearch: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityIdentifier("home.result.\(title)")
+            .accessibilityIdentifier("home.result.\(title.key)")
         }
     }
 }

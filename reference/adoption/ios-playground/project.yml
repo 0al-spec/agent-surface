@@ -1,6 +1,8 @@
 name: AgentSurfacePlayground
 options:
   bundleIdPrefix: org.zeroal
+  developmentLanguage: en
+  knownRegions: [en, ru, Base]
   deploymentTarget:
     iOS: '26.0'
 settings:
