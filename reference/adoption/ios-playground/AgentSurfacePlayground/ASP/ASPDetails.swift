@@ -47,10 +47,12 @@ struct ProtocolDetails: View {
             }
             if let active = session.asp.active {
                 Section("Agent Grant") {
-                    LabeledContent("Status", value: session.isAuthorized ? "Active" : active.revoked ? "Revoked" : "Expired")
-                    LabeledContent("Issuer", value: "This installation")
-                    LabeledContent("Agent", value: "Skydive · local demo")
-                    LabeledContent("Photo scope", value: "\(active.photoIDs.count) exact items")
+                    LabeledContent("Status") {
+                        Text(session.isAuthorized ? "Active" : active.revoked ? "Revoked" : "Expired")
+                    }
+                    LabeledContent("Issuer", value: String(localized: "This installation"))
+                    LabeledContent("Agent", value: String(localized: "Skydive · local demo"))
+                    LabeledContent("Photo scope") { Text("\(active.photoIDs.count) exact items") }
                     LabeledContent("Session generation", value: "\(session.asp.state.generation)")
                     LabeledContent("Expires") { Text(active.expiresAt, style: .time) }
                     NavigationLink("View Grant JSON") { JSONDocumentView(title: "Agent Grant", document: active.document) }
@@ -61,7 +63,7 @@ struct ProtocolDetails: View {
                     let current = session.asp.exchanges.filter { $0.invocation.grantHash == active.hash }
                     LabeledContent("Completed actions", value: "\(current.filter(\.succeeded).count)")
                     LabeledContent("Blocked requests", value: "\(current.filter { $0.denial != nil }.count)")
-                    LabeledContent("Receipt signatures", value: "Not requested")
+                    LabeledContent("Receipt signatures", value: String(localized: "Not requested"))
                     NavigationLink("View Surface JSON") { JSONDocumentView(title: "Local surface", document: ASPDocuments.surface) }
                     Button("Check Photo Scope", systemImage: "hand.raised") { scopeResult = session.checkScopeEnforcement() }
                         .accessibilityIdentifier("protocol.checkScope")
@@ -102,7 +104,7 @@ struct ProtocolReceiptDetails: View {
                   systemImage: ASPReceipt.verify(exchange, grantDocument: grant) ? "checkmark.circle" : "exclamationmark.triangle")
             LabeledContent("Action", value: exchange.invocation.action.aspID)
                 .font(.caption.monospaced())
-            LabeledContent("Outcome", value: exchange.denial ?? "Applied")
+            LabeledContent("Outcome", value: exchange.denial.map { ASPFailure($0).message } ?? String(localized: "Applied"))
             NavigationLink("Runtime Receipt") { JSONDocumentView(title: "Runtime Receipt", document: exchange.runtimeReceipt) }
             if let app = exchange.appReceipt {
                 NavigationLink("Photos Receipt") { JSONDocumentView(title: "Photos Receipt", document: app) }
@@ -119,7 +121,7 @@ struct ProtocolReceiptDetails: View {
 }
 
 struct HashValue: View {
-    let label: String
+    let label: LocalizedStringResource
     let value: String
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -131,13 +133,13 @@ struct HashValue: View {
 }
 
 struct JSONDocumentView: View {
-    let title: String
+    let title: LocalizedStringResource
     let document: ASPJSON
     var body: some View {
         ScrollView([.horizontal, .vertical]) {
             Text(document.pretty).font(.system(.caption, design: .monospaced)).textSelection(.enabled).padding(20)
         }
-        .navigationTitle(title)
+        .navigationTitle(Text(title))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { ShareLink(item: document.pretty) { Label("Share JSON", systemImage: "square.and.arrow.up") } }
     }

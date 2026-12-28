@@ -114,6 +114,7 @@ final class DemoRuntime {
         let activity = Activity<AgentActivityAttributes>.activities.first {
             $0.attributes.grantID == grantID && ($0.activityState == .active || $0.activityState == .stale)
         }
+        let wasUsingNativeActivity = session.usesNativeActivity
         if activityID != activity?.id {
             activityID = activity?.id
             lastContent = nil
@@ -178,7 +179,7 @@ final class DemoRuntime {
             }
         } else if attemptedGrantID == session.grantID {
             session.usesNativeActivity = false
-            if session.liveActivityMessage == "On" { session.liveActivityMessage = "Dismissed" }
+            if wasUsingNativeActivity { session.liveActivityMessage = "Dismissed" }
         }
     }
 

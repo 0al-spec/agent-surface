@@ -45,17 +45,17 @@ enum GrantPreset: String, CaseIterable, Identifiable, Codable {
     }
     var detail: LocalizedStringResource {
         switch self {
-        case .readOnly: "View and search"
-        case .organize: "Manage albums"
-        case .fullAccess: "All available actions"
-        case .custom: "Choose permissions"
+        case .readOnly: "View the selected items without changing them."
+        case .organize: "View and add to Skydive Picks. Ask before moving to Trash."
+        case .fullAccess: "Allow all actions, including moving to Trash without asking."
+        case .custom: "Set a rule for each action."
         }
     }
     var symbol: String {
         switch self {
         case .readOnly: "eye"
         case .organize: "folder"
-        case .fullAccess: "lock.open"
+        case .fullAccess: "exclamationmark.shield"
         case .custom: "slider.horizontal.3"
         }
     }
@@ -72,14 +72,35 @@ enum GrantDuration: String, CaseIterable, Identifiable, Codable {
 enum ScopeAlbum: String, CaseIterable, Identifiable, Codable {
     case all = "All Photos", vacation = "Vacation", weekends = "Weekends"
     var id: Self { self }
+    var title: LocalizedStringResource {
+        switch self {
+        case .all: "All Photos"
+        case .vacation: "Vacation"
+        case .weekends: "Weekends"
+        }
+    }
 }
 enum ScopeDate: String, CaseIterable, Identifiable, Codable {
     case any = "Any time", today = "Today", lastHour = "Last hour"
     var id: Self { self }
+    var title: LocalizedStringResource {
+        switch self {
+        case .any: "Any time"
+        case .today: "Today"
+        case .lastHour: "Last hour"
+        }
+    }
 }
 enum ScopeMedia: String, CaseIterable, Identifiable, Codable {
     case all = "All media", photos = "Photos", videos = "Videos"
     var id: Self { self }
+    var title: LocalizedStringResource {
+        switch self {
+        case .all: "All media"
+        case .photos: "Photos"
+        case .videos: "Videos"
+        }
+    }
 }
 
 struct PhotoScope: Equatable, Codable {
@@ -87,10 +108,23 @@ struct PhotoScope: Equatable, Codable {
     var date: ScopeDate = .today
     var media: ScopeMedia = .photos
     var favoritesOnly = false
+    // Missing in v1 snapshots. Exclusions survive narrowing and widening the filters.
+    private(set) var excludedIDs: Set<Int>?
 
-    var summary: String { "\(album.rawValue) · \(date.rawValue)" }
+    var summary: String { "\(String(localized: album.title)) · \(String(localized: date.title))" }
 
     func contains(_ photo: DemoPhoto) -> Bool {
+        matchesFilters(photo) && excludedIDs?.contains(photo.id) != true
+    }
+
+    mutating func setIncluded(_ included: Bool, ids: Set<Int>) {
+        var excluded = excludedIDs ?? []
+        if included { excluded.subtract(ids) }
+        else { excluded.formUnion(ids) }
+        excludedIDs = excluded.isEmpty ? nil : excluded
+    }
+
+    func matchesFilters(_ photo: DemoPhoto) -> Bool {
         (album == .all || photo.album == album)
         && (date == .any || (date == .today ? photo.hoursAgo < 24 : photo.hoursAgo < 1))
         && (media == .all || (media == .videos) == photo.isVideo)
@@ -137,6 +171,22 @@ struct DemoPhoto: Identifiable, Equatable, Codable {
     let isFavorite: Bool
     let isDuplicate: Bool
 
+    // Keep the same fixture IDs and serialized records on existing installs.
+    // Only the illustration and its presentation label change for this slot.
+    var isMortgageStatement: Bool { id == 2 }
+    var displayName: String {
+        if isMortgageStatement { return String(localized: "Mortgage statement") }
+        switch name {
+        case "Lake reflections": return String(localized: "Lake reflections")
+        case "Mountain light": return String(localized: "Mountain light")
+        case "Forest walk": return String(localized: "Forest walk")
+        case "Summer meadow": return String(localized: "Summer meadow")
+        case "By the water": return String(localized: "By the water")
+        case "Alpine afternoon": return String(localized: "Alpine afternoon")
+        default: return name
+        }
+    }
+
     static let samples: [DemoPhoto] = (0..<36).map { index in
         let names = ["Lake reflections", "Mountain light", "Forest walk", "Summer meadow", "By the water", "Alpine afternoon"]
         let image = (index / 2) % names.count
@@ -152,12 +202,40 @@ struct DemoPhoto: Identifiable, Equatable, Codable {
 
 struct DemoReceipt: Identifiable, Equatable, Codable {
     var id = UUID()
-    let title: String
-    let detail: String
     let symbol: String
     let date: Date
+    var event: LocalEvent?
     var protocolEvidence: ASPExchange?
     var grantDocument: ASPJSON?
+
+    // v1 snapshots stored preformatted English copy for local events.
+    var legacyTitle: String?
+    var legacyDetail: String?
+
+    enum CodingKeys: String, CodingKey {
+        case id, symbol, date, event, protocolEvidence, grantDocument
+        case legacyTitle = "title", legacyDetail = "detail"
+    }
+
+    var activityID: RecentActivity.ID {
+        guard let evidence = protocolEvidence, evidence.succeeded,
+              evidence.invocation.photoIDs.count == 1,
+              evidence.invocation.action == .view || evidence.invocation.action == .organize
+        else { return .event(id) }
+        return .progress(grantHash: evidence.invocation.grantHash, action: evidence.invocation.action)
+    }
+}
+
+/// A presentation summary only. The individual ASP results remain in the log.
+struct RecentActivity: Identifiable {
+    enum ID: Hashable {
+        case event(UUID)
+        case progress(grantHash: String, action: PhotoAction)
+    }
+
+    let id: ID
+    let latest: DemoReceipt
+    var photoIDs: Set<Int> = []
 }
 
 enum RunState: String, Equatable, Codable {
@@ -193,7 +271,7 @@ final class DemoSession {
     var appearance = "System"
     var workAction: PhotoAction = .view
     var usesNativeActivity = false
-    var liveActivityMessage = "Not started"
+    var liveActivityMessage: LocalizedStringResource = "Not started"
     @ObservationIgnored var didChange: (() -> Void)?
     @ObservationIgnored private var pendingApprovalID: String?
     @ObservationIgnored private var workSeconds = 0
@@ -209,14 +287,23 @@ final class DemoSession {
     var duplicatePhotos: [DemoPhoto] { scopedPhotos.filter(\.isDuplicate) }
     var pendingPhotos: [DemoPhoto] { photos.filter { approvedPhotoIDs.contains($0.id) } }
     var organizedPhotos: [DemoPhoto] { photos.filter { asp.state.organizedIDs.contains($0.id) } }
-    var recentActivity: [DemoReceipt] {
-        var seenProgressActions: Set<String> = []
-        return Array(receipts.filter { receipt in
-            guard let evidence = receipt.protocolEvidence, evidence.succeeded,
-                  evidence.invocation.photoIDs.count == 1,
-                  evidence.invocation.action == .view || evidence.invocation.action == .organize else { return true }
-            return seenProgressActions.insert(evidence.invocation.grantHash + evidence.invocation.action.aspID).inserted
-        }.prefix(5))
+    var recentActivity: [RecentActivity] {
+        // Receipts are newest first. Older results still contribute to the
+        // visible totals even when other events fall outside the five rows.
+        var rows: [RecentActivity] = []
+        for receipt in receipts {
+            let id = receipt.activityID
+            if case .progress = id, let photoID = receipt.protocolEvidence?.invocation.photoIDs.first {
+                if let index = rows.firstIndex(where: { $0.id == id }) {
+                    rows[index].photoIDs.insert(photoID)
+                } else if rows.count < 5 {
+                    rows.append(RecentActivity(id: id, latest: receipt, photoIDs: [photoID]))
+                }
+            } else if rows.count < 5 {
+                rows.append(RecentActivity(id: id, latest: receipt))
+            }
+        }
+        return rows
     }
     var isOrganizing: Bool { workAction == .organize }
     var needsViewAccess: Bool { state == .paused && grant?[rule: .view] != .allow }
@@ -231,10 +318,10 @@ final class DemoSession {
         }
     }
     var timeRemaining: String {
-        if grant?.duration == .session && isAuthorized { return "This session" }
-        guard let expiresAt else { return "This session" }
+        if grant?.duration == .session && isAuthorized { return String(localized: "This session") }
+        guard let expiresAt else { return String(localized: "This session") }
         let minutes = max(0, Int(ceil(expiresAt.timeIntervalSince(now) / 60)))
-        return minutes > 0 ? "\(minutes)m left" : "Expired"
+        return minutes > 0 ? String(localized: "\(minutes)m left") : String(localized: "Expired")
     }
 
     func matching(_ scope: PhotoScope) -> [DemoPhoto] { photos.filter { scope.contains($0) } }
@@ -247,7 +334,7 @@ final class DemoSession {
             now = date
             clearApproval()
             synchronizeAuthority()
-            append("Access granted", detail: "\(draft.scope.summary). \(workTotal) exact items. Issued by this device’s local ASP authority.", symbol: "checkmark.shield", at: date)
+            append(.granted(draft.scope.album, draft.scope.date, workTotal), symbol: "checkmark.shield", at: date)
             sheet = nil
         } catch { show(error) }
     }
@@ -269,7 +356,7 @@ final class DemoSession {
             let exchange = try asp.perform(request, at: date)
             record(exchange)
             synchronizeAuthority()
-            if !exchange.succeeded { state = .paused; notice = "The action was stopped: \(exchange.denial ?? "authorization failed")." }
+            if !exchange.succeeded { state = .paused; notice = ASPFailure(exchange.denial ?? "authorization_failed").localizedDescription }
         } catch {
             state = .paused
             show(error)
@@ -282,7 +369,7 @@ final class DemoSession {
         guard isAuthorized else { return }
         if needsViewAccess { sheet = .grant; return }
         guard state == .running || state == .paused else { return }
-        changePause(state == .running, detail: state == .running ? "Paused by you." : "Resumed by you.", at: .now)
+        changePause(state == .running, source: .owner, at: .now)
     }
 
     func revoke(at date: Date = .now) {
@@ -293,7 +380,7 @@ final class DemoSession {
             now = date
             clearApproval()
             synchronizeAuthority()
-            append("Access revoked", detail: "The application authority revoked the Grant and discarded its credential.", symbol: "hand.raised", at: date)
+            append(.revoked, symbol: "hand.raised", at: date)
             sheet = nil
         } catch { show(error) }
     }
@@ -301,12 +388,12 @@ final class DemoSession {
     func requestDeletion() {
         defer { didChange?() }
         refreshAuthorization()
-        guard isAuthorized else { notice = "Grant access before asking Skydive to work with photos."; return }
+        guard isAuthorized else { notice = String(localized: "Grant access before asking Skydive to work with photos."); return }
         guard grant?[rule: .delete] != .deny else {
-            notice = "Moving photos to Trash is denied by this Grant. Choose Edit Access to change it to Ask."
+            notice = String(localized: "Moving photos to Trash is denied by this Grant. Choose Edit Access to change it to Ask.")
             return
         }
-        guard !duplicatePhotos.isEmpty else { notice = "No duplicates in the current Photo Scope."; return }
+        guard !duplicatePhotos.isEmpty else { notice = String(localized: "No duplicates in the current Photo Scope."); return }
         do {
             let approval = try asp.prepareApproval(action: .delete, photoIDs: duplicatePhotos.map(\.id), at: now)
             pendingApprovalID = approval.id
@@ -320,7 +407,7 @@ final class DemoSession {
         defer { didChange?() }
         now = date
         guard let id = pendingApprovalID, !approvedPhotoIDs.isEmpty else {
-            notice = "This approval is no longer valid. Review the current access and try again."
+            notice = String(localized: "This approval is no longer valid. Review the current access and try again.")
             sheet = nil
             return false
         }
@@ -329,7 +416,7 @@ final class DemoSession {
             clearApproval()
             record(exchange)
             synchronizeAuthority()
-            guard exchange.succeeded else { notice = "The action was stopped: \(exchange.denial ?? "authorization failed")."; return false }
+            guard exchange.succeeded else { notice = ASPFailure(exchange.denial ?? "authorization_failed").localizedDescription; return false }
             sheet = .activity
             return true
         } catch {
@@ -343,7 +430,7 @@ final class DemoSession {
     func declineDeletion() {
         defer { didChange?() }
         clearApproval()
-        append("Move to Trash declined", detail: "No photos were changed.", symbol: "hand.raised", at: now)
+        append(.declined, symbol: "hand.raised", at: now)
         sheet = .activity
     }
 
@@ -354,7 +441,16 @@ final class DemoSession {
         do {
             try asp.restoreByOwner(ids)
             synchronizeAuthority()
-            append("Restored \(count) photos", detail: "Restored by you to their original albums. Agent access was not changed.", symbol: "arrow.uturn.backward", at: date)
+            append(.restored(count), symbol: "arrow.uturn.backward", at: date)
+        } catch { show(error) }
+    }
+
+    func undo(_ change: PhotoChange, at date: Date = .now) {
+        defer { didChange?() }
+        do {
+            try asp.undoByOwner(change)
+            synchronizeAuthority()
+            append(.undone(change.action, change.photoIDs.count), symbol: "arrow.uturn.backward", at: date)
         } catch { show(error) }
     }
 
@@ -379,22 +475,22 @@ final class DemoSession {
               state == .running || state == .paused else { return false }
         let target: RunState = paused ? .paused : .running
         if state == target { return true }
-        return changePause(paused, detail: "Changed from Live Activity.", at: date)
+        return changePause(paused, source: .activity, at: date)
     }
 
     func pauseForBackgroundLimit() {
         guard state == .running else { return }
-        changePause(true, detail: "Background time ended. Resume to continue.", at: .now)
+        changePause(true, source: .background, at: .now)
         didChange?()
     }
 
     @discardableResult
-    private func changePause(_ paused: Bool, detail: String, at date: Date) -> Bool {
+    private func changePause(_ paused: Bool, source: LocalEvent.PauseSource, at date: Date) -> Bool {
         do {
             try asp.pause(paused, at: date)
             clearApproval()
             synchronizeAuthority()
-            append(paused ? "Agent paused" : "Agent resumed", detail: detail,
+            append(.pause(paused, source),
                    symbol: paused ? "pause.circle" : "play.circle", at: date)
             return true
         } catch { show(error); return false }
@@ -406,7 +502,7 @@ final class DemoSession {
         synchronizeAuthority()
         if state == .expired, previous != .expired {
             clearApproval()
-            append("Access expired", detail: "Skydive can no longer act in Photos.", symbol: "clock", at: date)
+            append(.expired, symbol: "clock", at: date)
         }
     }
 
@@ -439,15 +535,16 @@ final class DemoSession {
     func checkScopeEnforcement() -> String {
         defer { didChange?() }
         do {
-            guard let photo = photos.first(where: { asp.active?.photoIDs.contains($0.id) == false }) else {
-                return "This Grant includes the whole library. Narrow Photo Scope to demonstrate a blocked request."
+            let outside = photos.filter { asp.active?.photoIDs.contains($0.id) == false }
+            guard let photo = outside.first(where: { grant?.scope.excludedIDs?.contains($0.id) == true }) ?? outside.first else {
+                return String(localized: "This Grant includes the whole library. Narrow Photo Scope to demonstrate a blocked request.")
             }
             let request = try asp.makeInvocation(action: .view, photoIDs: [photo.id])
             let exchange = try asp.perform(request, at: .now)
             record(exchange)
             return exchange.denial == "resource_out_of_scope"
-                ? "Blocked: photo \(photo.id) is outside this Grant. No Photos action was dispatched. The denial is in Activity Log."
-                : "Result: \(exchange.denial ?? "allowed"). See the recorded decision in Activity Log."
+                ? String(localized: "“\(photo.displayName)” is outside this Grant. The runtime blocked the request before it reached Photos. See Activity Log.")
+                : String(localized: "Result: \(exchange.denial.map { ASPFailure($0).message } ?? String(localized: "allowed")). See the recorded decision in Activity Log.")
         } catch { return error.localizedDescription }
     }
 
@@ -459,30 +556,16 @@ final class DemoSession {
 
     func record(_ exchange: ASPExchange) {
         guard !receipts.contains(where: { $0.protocolEvidence?.id == exchange.id }) else { return }
-        let count = exchange.invocation.photoIDs.count
-        let title: String
-        if let denial = exchange.denial { title = "Blocked · " + denial.replacingOccurrences(of: "_", with: " ") }
-        else {
-            switch exchange.invocation.action {
-            case .view: title = "Viewed \(count) \(count == 1 ? "photo" : "photos")"
-            case .organize: title = "Added \(count) \(count == 1 ? "photo" : "photos") to Skydive Picks"
-            case .delete: title = "Moved \(count) photos to Recently Deleted"
-            case .edit: title = "Marked \(count) photos as edited"
-            case .share: title = "Prepared a local share proposal"
-            }
-        }
         let document = asp.active?.document["grant_id"]?.string == exchange.invocation.grantID
             ? asp.active?.document : asp.state.grantHistory.first { $0["grant_id"]?.string == exchange.invocation.grantID }
-        let receipt = DemoReceipt(title: title,
-                                  detail: exchange.denial == nil ? "Authorized under the recorded ASP Grant. This result and its receipts were saved together by Photos." : "No photo changes were made. The recorded policy decision explains why access was refused.",
-                                  symbol: exchange.denial == nil ? exchange.invocation.action.symbol : "hand.raised",
+        let receipt = DemoReceipt(symbol: exchange.denial == nil ? exchange.invocation.action.symbol : "hand.raised",
                                   date: exchange.date, protocolEvidence: exchange, grantDocument: document)
         receipts.insert(receipt, at: 0)
     }
 
     private func show(_ error: any Error) { notice = error.localizedDescription }
 
-    private func append(_ title: String, detail: String, symbol: String, at date: Date) {
-        receipts.insert(DemoReceipt(title: title, detail: detail, symbol: symbol, date: date), at: 0)
+    private func append(_ event: LocalEvent, symbol: String, at date: Date) {
+        receipts.insert(DemoReceipt(symbol: symbol, date: date, event: event), at: 0)
     }
 }

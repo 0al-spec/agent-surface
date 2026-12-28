@@ -67,9 +67,6 @@ struct AgentActivityBar: View {
     private func detail(for activity: AgentActivityAttributes.ContentState) -> LocalizedStringResource {
         switch activity.status {
         case .completed:
-            if activity.progress == 1 {
-                return activity.organizing ? "Organized 1 photo" : "Reviewed 1 photo"
-            }
             return activity.organizing ? "Organized \(activity.progress) photos" : "Reviewed \(activity.progress) photos"
         case .paused: return "Paused"
         default: return activity.title
@@ -88,9 +85,10 @@ struct ActivitySheet: View {
                     PassportHeader()
                     GrantStatusRow(session: session)
                     AgentProgressRow(session: session)
-                    LabeledContent("Live Activity", value: session.liveActivityMessage)
+                    LabeledContent("Processing", value: String(localized: "On this device"))
+                    LabeledContent("Live Activity", value: String(localized: session.liveActivityMessage))
                         .accessibilityIdentifier("activity.systemStatus")
-                        .accessibilityValue(session.liveActivityMessage)
+                        .accessibilityValue(Text(session.liveActivityMessage))
                     if !session.usesNativeActivity && (session.state == .running || session.state == .paused) {
                         Button("Show Live Activity") { DemoRuntime.shared.retryLiveActivity() }
                     }
@@ -112,6 +110,11 @@ struct ActivitySheet: View {
                     NavigationLink { ProtocolDetails(session: session) } label: {
                         Label("Protocol Details", systemImage: "doc.text.magnifyingglass")
                     }.accessibilityIdentifier("activity.protocol")
+                    Button(session.isAuthorized ? "Edit Access" : "Grant Access Again",
+                           systemImage: "slider.horizontal.3") {
+                        session.sheet = .grant
+                    }
+                    .accessibilityIdentifier("activity.editAccess")
                 }
                 if session.isAuthorized {
                     Section {
@@ -130,15 +133,29 @@ struct ActivitySheet: View {
                         .font(.subheadline)
                     Button("Recently Deleted · \(session.recentlyDeleted.count) items") { session.sheet = .trash }
                     Button("Open Activity Log", systemImage: "clock.arrow.circlepath") { session.sheet = .history }
+                        .accessibilityIdentifier("activity.log")
                 }
                 Section("Recent activity") {
-                    ForEach(session.recentActivity) { receipt in
-                        NavigationLink { ReceiptDetail(receipt: receipt) } label: { ReceiptRow(receipt: receipt) }
+                    ForEach(session.recentActivity) { item in
+                        NavigationLink {
+                            switch item.id {
+                            case .event:
+                                ReceiptDetail(receipt: item.latest)
+                            case .progress:
+                                ProgressReceipts(session: session, group: item.id)
+                            }
+                        } label: {
+                            switch item.id {
+                            case .event:
+                                ReceiptRow(receipt: item.latest)
+                            case .progress(_, let action):
+                                RecentProgressRow(action: action, count: item.photoIDs.count, date: item.latest.date)
+                            }
+                        }
                     }
                 }
-                Section {
-                    Button(session.isAuthorized ? "Edit Access" : "Grant Access Again") { session.sheet = .grant }
-                    if session.isAuthorized {
+                if session.isAuthorized {
+                    Section {
                         Button("Revoke Access", role: .destructive) { confirmRevoke = true }
                             .accessibilityIdentifier("activity.revoke")
                     }
@@ -253,6 +270,67 @@ struct GrantedScopeDetail: View {
     }
 }
 
+private struct RecentProgressRow: View {
+    let action: PhotoAction
+    let count: Int
+    let date: Date
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        Label {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(title)
+                    .font(.subheadline.weight(.medium))
+                    .contentTransition(.numericText())
+                    .animation(reduceMotion ? nil : .snappy, value: count)
+                HStack(spacing: 4) {
+                    Text(action == .organize ? "Skydive Picks ·" : "Photos ·")
+                    Text(date, style: .time)
+                }.font(.caption).foregroundStyle(.secondary)
+            }
+        } icon: { Image(systemName: action.symbol) }
+        .padding(.vertical, 4)
+    }
+
+    private var title: LocalizedStringResource {
+        if action == .organize {
+            return "Organized \(count) photos"
+        }
+        return "Viewed \(count) photos"
+    }
+}
+
+private struct ProgressReceipts: View {
+    let session: DemoSession
+    let group: RecentActivity.ID
+
+    var body: some View {
+        List(session.receipts.filter { $0.activityID == group }) { receipt in
+            NavigationLink {
+                ReceiptDetail(receipt: receipt)
+            } label: {
+                HStack(spacing: 12) {
+                    if let id = receipt.protocolEvidence?.invocation.photoIDs.first,
+                       let photo = DemoPhoto.samples.first(where: { $0.id == id }) {
+                        PhotoTile(photo: photo)
+                            .frame(width: 48, height: 48)
+                            .clipShape(.rect(cornerRadius: 8))
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(photo.displayName)
+                            Text("Photo \(id + 1)").font(.caption).foregroundStyle(.secondary)
+                        }
+                    }
+                    Spacer()
+                    Text(receipt.date, format: .dateTime.hour().minute().second())
+                        .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                }
+            }
+        }
+        .navigationTitle("Photo Receipts")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
 struct ReceiptRow: View {
     let receipt: DemoReceipt
     var body: some View {
@@ -279,7 +357,7 @@ struct ReceiptDetail: View {
             }
             Section {
                 LabeledContent("Agent", value: "Skydive")
-                LabeledContent("Application", value: "Photos")
+                LabeledContent("Application", value: String(localized: "Photos"))
                 LabeledContent("Time") { Text(receipt.date, style: .time) }
                 LabeledContent("Record ID", value: String(receipt.id.uuidString.prefix(8)))
             } header: { Text("Record") }
@@ -358,16 +436,28 @@ struct ApprovalExplanation: View {
 
 struct ActivityLogSheet: View {
     let session: DemoSession
+    @State private var review: PhotoChange?
+
     var body: some View {
         NavigationStack {
             List {
-                Section {
-                    Label("Your agent’s activity, in one place.", systemImage: "clock.arrow.circlepath")
-                    Text("Review access changes and completed actions. Photos moved to Recently Deleted can be restored, even after access is revoked.")
-                        .font(.subheadline).foregroundStyle(.secondary)
-                    Button("Open Recently Deleted") { session.sheet = .trash }
+                let changes = session.asp.state.pendingChanges
+                if !changes.isEmpty {
+                    Section {
+                        ForEach(changes) { change in
+                            Button { review = change } label: {
+                                ChangeRow(change: change)
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityIdentifier("history.review.\(change.action.rawValue)")
+                        }
+                    } header: {
+                        Text("Changes you can undo")
+                    } footer: {
+                        Text("Undo keeps the original receipts. It doesn’t change Skydive’s access or stop work in progress.")
+                    }
                 }
-                Section("This session") {
+                Section("History") {
                     if session.receipts.isEmpty {
                         Text("No activity yet").foregroundStyle(.secondary)
                     }
@@ -375,10 +465,91 @@ struct ActivityLogSheet: View {
                         NavigationLink { ReceiptDetail(receipt: receipt) } label: { ReceiptRow(receipt: receipt) }
                     }
                 }
+                Section { Button("Open Recently Deleted") { session.sheet = .trash } }
             }
             .navigationTitle("Activity Log")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .topBarTrailing) { SheetCloseButton() } }
+            .navigationDestination(item: $review) { change in
+                ChangeReview(change: change, session: session)
+            }
+        }
+    }
+}
+
+private extension PhotoChange {
+    var photos: [DemoPhoto] {
+        DemoPhoto.samples.filter { sources[$0.id] != nil }
+    }
+
+    var destination: LocalizedStringResource {
+        action == .organize ? "Skydive Picks" : "Recently Deleted"
+    }
+
+    var undoTitle: LocalizedStringResource {
+        if action == .organize { return "Undo Addition" }
+        return sources.count == 1 ? "Restore Photo" : "Restore Photos"
+    }
+}
+
+private struct ChangeRow: View {
+    let change: PhotoChange
+
+    var body: some View {
+        HStack(spacing: 14) {
+            SelectionThumbnails(photos: change.photos)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(change.destination).font(.headline)
+                HStack(spacing: 4) {
+                    Text("\(change.sources.count) photos")
+                    Text("·")
+                    Text(change.date, format: .dateTime.month(.abbreviated).day().hour().minute())
+                }
+                .font(.caption).foregroundStyle(.secondary)
+                Text(change.undoTitle).font(.subheadline.weight(.medium)).foregroundStyle(.tint)
+            }
+            Spacer(minLength: 0)
+            Image(systemName: "chevron.right").font(.footnote.bold()).foregroundStyle(.tertiary)
+        }
+        .padding(.vertical, 3)
+        .contentShape(Rectangle())
+    }
+}
+
+/// Freeze the preview when the row opens. Later additions are a separate decision.
+private struct ChangeReview: View {
+    let change: PhotoChange
+    let session: DemoSession
+    @State private var selection: DemoPhoto?
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: 16) {
+                VStack(spacing: 6) {
+                    Text("\(change.sources.count) photos")
+                        .font(.title2.bold())
+                    Text(change.action == .organize
+                         ? "Remove these items from Skydive Picks. The originals stay in Photos."
+                         : "Return these items to their original albums in Photos.")
+                        .font(.subheadline).foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                }
+                .padding(.horizontal, 22).padding(.top, 16)
+                PhotoGrid(photos: change.photos, selection: $selection, columns: min(3, change.sources.count),
+                          identifierPrefix: "history.photo")
+            }
+        }
+        .navigationTitle(Text(change.destination))
+        .navigationBarTitleDisplayMode(.inline)
+        .sheet(item: $selection) { PhotoDetail(photo: $0) }
+        .safeAreaInset(edge: .bottom) {
+            PrimaryAction(title: change.undoTitle) {
+                session.undo(change)
+                dismiss()
+            }
+            .accessibilityIdentifier("history.undo")
+            .padding(.horizontal, 22).padding(.vertical, 12)
         }
     }
 }
@@ -400,17 +571,17 @@ struct RecentlyDeletedSheet: View {
                     Section("\(session.recentlyDeleted.count) photos") {
                         ForEach(session.recentlyDeleted) { photo in
                             HStack(spacing: 12) {
-                                Image(photo.asset).resizable().scaledToFill()
+                                PhotoArtwork(photo: photo)
                                     .frame(width: 48, height: 48).clipShape(.rect(cornerRadius: 8))
                                 VStack(alignment: .leading, spacing: 3) {
-                                    Text(photo.name).font(.subheadline)
-                                    Text(photo.album.rawValue).font(.caption).foregroundStyle(.secondary)
+                                    Text(photo.displayName).font(.subheadline)
+                                    Text(photo.album.title).font(.caption).foregroundStyle(.secondary)
                                 }
                                 Spacer()
                                 Button { session.restorePhotos([photo.id]) } label: {
                                     Image(systemName: "arrow.uturn.backward")
                                 }.buttonStyle(.borderless)
-                                    .accessibilityLabel("Restore \(photo.name)")
+                                    .accessibilityLabel("Restore \(photo.displayName)")
                             }
                         }
                     }

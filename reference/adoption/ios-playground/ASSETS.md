@@ -18,5 +18,8 @@ source code. No Unsplash+ assets are used.
 Downloaded variants use `?auto=format&fit=crop&w=1000&q=85`.
 No photographs are loaded over the network by the application.
 
+The mortgage statement is a SwiftUI illustration with a system house symbol
+and a fictional amount. It contains no personal or account details.
+
 Photos, Skydive, Apple and OpenAI names identify the hypothetical scenario.
 The demo is unaffiliated with and not endorsed by Apple or OpenAI.

@@ -4,6 +4,122 @@ import Testing
 
 @MainActor
 struct DemoSessionTests {
+    private var russian: Bool { Bundle.main.preferredLocalizations.first == "ru" }
+
+    @Test func islandReservesCameraAndReflowsStatusItems() {
+        var state = AgentActivityAttributes.ContentState(status: .running, progress: 9, total: 24,
+                                                        organizing: true, scope: "", expiresAt: nil)
+        let narrow = HomeIslandLayout(width: 420, state: state)
+        state.progress = 10
+        let wide = HomeIslandLayout(width: 420, state: state)
+        #expect(narrow.showsCellular && !wide.showsCellular)
+        #expect(narrow.clockScale == 1 && narrow.indicatorScale == 1)
+        #expect(wide.clockScale < narrow.clockScale && wide.indicatorScale < narrow.indicatorScale)
+        #expect(wide.leftSpace < narrow.leftSpace && wide.rightSpace < narrow.rightSpace)
+        state.status = .paused
+        let paused = HomeIslandLayout(width: 420, state: state)
+        #expect(paused.trailing == 0 && paused.leftSpace == narrow.leftSpace)
+        for row in [narrow, wide, paused] {
+            #expect(row.leftSpace + row.capsuleWidth + row.rightSpace == row.screenWidth)
+            #expect(row.leftSpace + row.leading == (row.screenWidth - HomeIslandLayout.cameraWidth) / 2)
+        }
+    }
+
+    @Test func localizedCountsAndLegacyEvents() throws {
+        let counts = [1, 2, 5, 11, 21, 22, 25]
+        let items = counts.map { count in String(localized: "\(count) items") }
+        let expected = russian
+            ? ["1 объект", "2 объекта", "5 объектов", "11 объектов", "21 объект", "22 объекта", "25 объектов"]
+            : ["1 item", "2 items", "5 items", "11 items", "21 items", "22 items", "25 items"]
+        #expect(items == expected)
+        let legacy = DemoReceipt(symbol: "checkmark.shield", date: .now, legacyTitle: "Access granted",
+                                 legacyDetail: "Vacation · Today. 24 exact items. Issued by this device’s local ASP authority.")
+        let saved = try JSONEncoder().encode(legacy)
+        let receipt = try JSONDecoder().decode(DemoReceipt.self, from: saved)
+        #expect(receipt.title == (russian ? "Доступ предоставлен" : "Access granted"))
+        #expect(receipt.detail.contains(russian ? "Отпуск · Сегодня" : "Vacation · Today"))
+        #expect(receipt.detail.contains("24"))
+    }
+
+    @Test func mortgageCanBeExcludedBeforeIssuingTodaysGrant() throws {
+        let session = DemoSession()
+        var draft = GrantDraft.todaysOrganization
+        let candidates = session.matching(draft.scope)
+        let bills = candidates.filter(\.isMortgageStatement)
+        let bill = try #require(bills.first)
+        #expect(candidates.count == 24)
+        #expect(bills.count == 1)
+        #expect(!bill.isDuplicate)
+        draft.scope.setIncluded(false, ids: [bill.id])
+        session.issue(draft)
+        #expect(session.workTotal == 23)
+        #expect(session.asp.active?.photoIDs.contains(bill.id) == false)
+        #expect(session.checkScopeEnforcement().contains(bill.displayName))
+        #expect(session.asp.exchanges.last?.invocation.photoIDs == [bill.id])
+        #expect(session.asp.exchanges.last?.denial == "resource_out_of_scope")
+        for _ in 0..<46 { session.tick() }
+        #expect(session.organizedPhotos.count == 23)
+        #expect(!session.organizedPhotos.contains(bill))
+        #expect(session.photos.contains(bill))
+    }
+
+    @Test func recentProgressCountsPhotosPerGrantAndKeepsIndividualEvidence() throws {
+        let session = DemoSession()
+        session.issue(.todaysOrganization)
+        session.tick()
+        session.tick()
+        let first = try #require(session.recentActivity.first)
+        #expect(first.photoIDs == [0])
+        for _ in 0..<20 { session.tick() }
+        let updated = try #require(session.recentActivity.first)
+        #expect(updated.id == first.id)
+        #expect(updated.photoIDs.count == session.progress)
+        #expect(updated.photoIDs.count == 11)
+        #expect(updated.latest.id != first.latest.id)
+        #expect(session.receipts.filter { $0.activityID == first.id }.count == 11)
+        #expect(session.recentActivity.count == 2)
+        session.togglePause()
+        session.tick()
+        #expect(session.recentActivity.first?.latest.event == .pause(true, .owner))
+        #expect(session.recentActivity[1].photoIDs.count == 11)
+        session.togglePause()
+        session.tick()
+        session.tick()
+        #expect(session.recentActivity.first?.photoIDs.count == 12)
+        #expect(session.checkScopeEnforcement().contains(russian ? "не входит в выборку" : "outside this Grant"))
+        #expect(session.recentActivity.first?.latest.protocolEvidence?.denial == "resource_out_of_scope")
+        #expect(session.recentActivity.count == 5)
+        session.issue(.todaysOrganization)
+        session.tick()
+        session.tick()
+        #expect(session.recentActivity.first?.photoIDs == [0])
+        #expect(session.recentActivity.first?.id != first.id)
+        #expect(session.recentActivity.first { $0.id == first.id }?.photoIDs.count == 12)
+    }
+
+    @Test func excludedPhotoAndUndoneAdditionsStayOutOfRunningTask() throws {
+        let session = DemoSession()
+        var draft = GrantDraft.todaysOrganization
+        draft.scope.setIncluded(false, ids: [0, 3])
+        session.issue(draft)
+        #expect(session.workTotal == 22)
+        #expect(session.checkScopeEnforcement().contains(russian ? "не входит в выборку" : "outside this Grant"))
+        #expect(session.asp.exchanges.last?.invocation.photoIDs == [0])
+        #expect(!session.duplicatePhotos.contains { $0.id == 3 })
+        for _ in 0..<4 { session.tick() }
+        let change = try #require(session.asp.state.pendingChanges.first)
+        #expect(change.photoIDs == [1, 2])
+        session.undo(change)
+        #expect(session.receipts.first?.protocolEvidence == nil)
+        #expect(session.receipts.first?.event == .undone(.organize, 2))
+        #expect(session.state == .running)
+        for _ in 0..<40 { session.tick() }
+        #expect(session.state == .completed)
+        #expect(session.progress == 22)
+        #expect(session.organizedPhotos.map(\.id) == Array(4..<24))
+        #expect(session.asp.exchanges.filter(\.succeeded).count == 22)
+    }
+
     @Test func scopeComposesIndependentFilters() {
         let session = DemoSession()
         var scope = PhotoScope()
@@ -47,6 +163,9 @@ struct DemoSessionTests {
             for second in 1...(24 * ticks) {
                 session.tick(at: start.addingTimeInterval(Double(second)))
                 #expect(session.progress == second / ticks)
+                if session.progress > 0 {
+                    #expect(session.recentActivity.first?.photoIDs.count == session.progress)
+                }
                 #expect(session.state == (second == 24 * ticks ? .completed : .running))
             }
             #expect(session.asp.exchanges.count == 24)
@@ -160,8 +279,8 @@ struct DemoSessionTests {
         #expect(session.photos == DemoPhoto.samples)
         #expect(session.recentlyDeleted.isEmpty)
         #expect(!session.isAuthorized)
-        #expect(session.receipts.contains { $0.title == "Moved 12 photos to Recently Deleted" })
-        #expect(session.receipts.first?.title == "Restored 11 photos")
+        #expect(session.receipts.contains { $0.title == (russian ? "В «Недавно удалённые» перенесено 12 фото" : "Moved 12 photos to Recently Deleted") })
+        #expect(session.receipts.first?.event == .restored(11))
         let records = session.receipts.count
         session.restorePhotos(Set(recoverable.map(\.id)))
         #expect(session.photos == DemoPhoto.samples)
@@ -263,7 +382,7 @@ struct DemoSessionTests {
         session.tick()
         #expect(session.progress == 1)
         #expect(session.liveActivityState.status == .paused)
-        #expect(session.receipts.first?.detail == "Background time ended. Resume to continue.")
+        #expect(session.receipts.first?.event == .pause(true, .background))
         session.reset()
         #expect(session.grant == nil)
         #expect(session.liveActivityState.status == .revoked)

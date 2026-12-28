@@ -25,6 +25,7 @@ enum ASPGrantIssuer {
         guard PhotoAction.allCases.contains(where: { consent.draft[rule: $0] != .deny }) else { throw ASPFailure("no_actions_selected") }
         let availableIDs = state.photos.filter { consent.draft.scope.contains($0) }.map(\.id).sorted()
         guard availableIDs == consent.photoIDs else { throw ASPFailure("consent_scope_changed") }
+        guard !availableIDs.isEmpty else { throw ASPFailure("empty_photo_scope") }
         let requestedExpiry: Date
         switch consent.draft.duration {
         case .session, .hour: requestedExpiry = date.addingTimeInterval(3600)
@@ -116,7 +117,7 @@ enum ASPAuthorization {
                 try storage.save(restored)
                 state = restored
             }
-        } catch { startupFailure = "Protocol storage could not be opened. Access is disabled. Reset Demo to start a new local ledger." }
+        } catch { startupFailure = String(localized: "Protocol storage could not be opened. Access is disabled. Reset Demo to start a new local ledger.") }
     }
 
     var active: ASPGrantRecord? { state.grant }
@@ -207,8 +208,34 @@ enum ASPAuthorization {
         next.photos.append(contentsOf: photos)
         next.photos.sort { $0.id < $1.id }
         next.trash.removeAll { ids.contains($0.id) }
+        next.clearChanges(.delete, ids: ids)
         next.revision += 1
         try commit(next)
+    }
+
+    /// Owner action in Photos, independent of delegated access. A running task may
+    /// add more photos during confirmation. Undo only the exact additions reviewed.
+    func undoByOwner(_ change: PhotoChange) throws {
+        try storageReady()
+        guard let current = state.pendingChanges.first(where: { $0.id == change.id }),
+              change.grantID == current.grantID, change.action == current.action,
+              !change.sources.isEmpty,
+              change.sources.allSatisfy({ current.sources[$0.key] == $0.value })
+        else { throw ASPFailure("change_unavailable") }
+        let ids = change.photoIDs
+        switch change.action {
+        case .organize:
+            var next = state
+            next.organizedIDs.subtract(ids)
+            next.clearChanges(.organize, ids: ids)
+            // Keep completedIDs so the next tick cannot redo an undone addition.
+            next.revision += 1
+            try commit(next)
+        case .delete:
+            try restoreByOwner(ids)
+        default:
+            throw ASPFailure("change_unavailable")
+        }
     }
 
     func reset() throws {
@@ -343,6 +370,11 @@ enum ASPAuthorization {
         let exchange = ASPExchange(id: ASPContract.id(), date: date, invocation: invocation,
                                   runtimeReceipt: runtimeReceipt, appReceipt: appReceipt, response: response, denial: nil)
         guard ASPReceipt.verify(exchange, grant: active) else { throw ASPFailure("result_verification_failed") }
+        if invocation.action == .organize {
+            next.track(exchange, addedIDs: next.organizedIDs.subtracting(state.organizedIDs))
+        } else if invocation.action == .delete {
+            next.track(exchange, addedIDs: Set(invocation.photoIDs))
+        }
         next.exchanges.append(exchange)
         // The effect is a change to this candidate value. If persistence fails, neither the live
         // library nor idempotency/receipt state changes, and no success is returned.

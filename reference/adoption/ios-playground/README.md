@@ -29,11 +29,11 @@ their own navigation stacks and close buttons in the trailing toolbar.
 Closing Photos returns to the screen that opened it. Agent access and task
 progress are shared across presentations.
 
-The Grant uses one persistent material card: its identity header
-and footer stay in a shared shell while the central content crossfades between
-overview, permissions and scope. The card expands for detail and contracts on
-return, without a navigation push. Back from scope discards unapplied filters;
-Apply Scope commits them to the grant draft. Reduce Motion disables the explicit
+The Grant uses a single material card. The proposed action, selection,
+duration and local processing disclosure appear before consent. The card
+expands for details and contracts on return without a navigation push.
+Back discards unapplied filters and exclusions. Apply Scope updates only
+the draft. Reduce Motion disables the explicit
 transition animation. Segmented controls share a fixed trailing column, with stacked
 rows at accessibility text sizes. The app uses SwiftUI's system sheets, navigation, segmented pickers,
 Liquid Glass buttons and a native tab-bar accessory. There are no dependencies.
@@ -73,25 +73,46 @@ assertions, logs, screenshots and result bundles remain enabled. On the project
 owner's Mac, follow the global TB5 build/cache instructions before running a
 build; the example paths above are placeholders, not permission to bypass them.
 
+## Language
+
+The demo and its Live Activity support English and Russian. Set the app
+language in iOS Settings, or choose the App Language in the Xcode scheme’s
+Run options. English is the development language. The instructions below
+use the English labels.
+
+Both targets use `Shared/Localizable.xcstrings`. The UI translates sample
+names, permission summaries and activity entries. Changing the language
+keeps the existing grant and its photo IDs. Protocol JSON, identifiers,
+hashes and the exported evidence stay in their original form.
+
 ## Start from Skydive
 
 1. Tap the black **Skydive** icon at the right end of the Dock. The chat starts
-   with a Russian request to organize today's photos. To replay it, tap the
+   with a request to organize today's photos. To replay it, tap the
    new-chat button, then choose the suggestion or type a photo request.
    Replies are scripted locally. The transcript lasts until you close the
    chat or start a new one.
-2. Tap **Настроить доступ в Photos** in the reply. Photos proposes **Organize**
-   for photos taken today across all albums. Review or change the proposal,
-   then use **Allow Access** to issue the Grant. Declining leaves Photos open
+2. Tap **Set Up Access in Photos** in the reply. Photos proposes **Organize**
+   for photos taken today across all albums. Tap **Allow 24 Photos** to
+   authorize the task immediately. To narrow access first, tap **Today**,
+   uncheck the **Mortgage statement** in the first row and tap **Apply Scope**.
+   Confirm **Allow 23 Photos**. The statement stays in your library. To check
+   the exclusion, open **Agent Access → Protocol Details → Check Photo Scope**.
+   The count reflects the current sample library. Declining leaves Photos open
    without issuing a Grant. The chat itself cannot issue one.
 3. Close Photos to see the same task in the conversation. With an existing
-   Grant, **Открыть в Photos** opens Agent Access, including when the current
+   Grant, **Open in Photos** opens Agent Access, including when the current
    permissions are insufficient. Changes require a new confirmation in Photos.
 
 The simulated home screen keeps Photos and Settings below the two widgets.
 **Search** finds Photos, Settings and Skydive locally. The Phone, Safari and
 Messages icons are decorative. Touch and hold Skydive for **Agent Access**.
 When a task can be paused or resumed, the same menu offers that action.
+
+Close Photos and Skydive during a task to see the simulated Dynamic Island
+on the demo home screen. Tap or hold the capsule to expand it. **Pause** and
+**Resume** control the current task. **Access** opens its Grant in Photos.
+Tap the header or outside the panel, or swipe up to collapse it.
 
 The sample agent adds photos to **Skydive Picks**. It processes one authorized
 photo every two seconds when organizing, or one per second when reviewing.
@@ -105,42 +126,56 @@ pauses. The clock checks expiry every second. Background time is finite.
    magnifier to search the bundled photos by title or album. Use **×**
    in the top toolbar to return home.
 2. Tap **Let Skydive help with Photos** above the tab bar.
-3. Select **Organize**, choose a duration, and Continue. This preset allows
-   viewing and album organization, denies editing/sharing, and asks before moving photos to Trash.
-4. Open **Photo Scope**. Combine an album, date and media type; optionally add
-   Favorites. The matching count and thumbnails update. Apply Scope, then
-   **Allow Access**. **Don't Allow** or a downward swipe dismisses the card
-   without applying changes. **Back** in the footer returns to the previous step
-   and discards unapplied scope edits.
+3. Photos starts with **Read Only** for a new request. Open **Permissions →
+   Preset** and tap **Organize** to return directly to Permissions.
+   Review or edit the rules, then tap **Done** to return to the proposal.
+   Organize allows viewing and adding
+   photos to Skydive Picks, denies edits and sharing, and asks before Trash.
+4. Tap the thumbnails to open **Photo Scope**. Filter by album, date, media
+   type or favorites, then uncheck individual items. Select All and Deselect All
+   affect only visible matches. **Apply Scope** returns to the proposal.
+   Choose a duration and confirm the count. **Don't Allow** or a downward
+   swipe dismisses the card without granting access.
 5. Watch the task and photo count above the Photos tabs. Tap the progress ring
    to pause or resume, or tap **Skydive** to open **Agent Access**. Use **Pause**
    or **Resume** beside the progress bar in the top card. If Skydive lacks
-   permission to view photos, use **Review Access** there. From the simulated
+   permission to view photos, use **Review Access** there. **Recent activity**
+   counts distinct photos viewed or organized under each Grant as work proceeds.
+   Tap the count to inspect individual receipts. Pauses, denials and moves
+   to Recently Deleted appear separately. From the simulated
    home screen, touch and hold Skydive in the Dock. Leave the playground
    or lock the phone to see the native Live Activity. Touch and hold the
    Dynamic Island to expand it. Tap **Access** to return to the same Grant.
 6. In **Agent Access**, choose **Review Duplicates**. Review the exact selected
    photos, then approve or decline. Approval moves only those demo items to Recently Deleted;
    the activity history records the result. Read Only denies this action.
-7. Use **Edit Access** or **Revoke Access**. Revocation stops further work and
-   invalidates pending approval. Completed effects remain in the sample library.
-8. Open **Recently Deleted** from Photos options or Collections. Restore one
-   photo or all photos, including after revocation. Open **Activity Log** to
-   review the move, revocation and recovery. The agent has no permanent-delete
-   operation; Reset Demo clears the saved demonstration.
+7. Tap **Edit Access** below **Protocol Details** in the **Access** section to
+   change the current Grant. **Revoke Access** at the bottom stops further work
+   and invalidates pending approval. Completed effects remain in the sample library.
+8. Open **Activity Log** in Photos options. Under **Changes you can undo**,
+   review a group of additions to **Skydive Picks** or a move to **Recently
+   Deleted**. Use **Undo Addition** or **Restore Photos**, even after revocation.
+   The owner action appears above the original receipts in History. You can
+   also restore individual photos in **Recently Deleted**. Reset Demo clears
+   the saved demonstration.
 9. Open **Agent Access → Protocol Details** to inspect the actual Grant and
    Surface JSON. **Check Photo Scope** attempts an out-of-scope read through the
    same runtime path and records its denial. **Export Evidence** saves public
    documents and receipts without credentials. Open a journal entry to inspect
    both receipts, the exact request/result and their verified hash bindings.
 10. **Collections → Skydive Picks** shows the album actually populated by
-    authorized Organize calls. Open **Settings** to switch appearance or Reset
-    Demo. Relaunch restores the sealed library/Grant/evidence, pauses work and
-    invalidates pending approvals; Resume uses a new session generation.
+    authorized Organize calls. Relaunch restores the sealed library, Grant and
+    evidence, pauses work and invalidates pending approvals. Resume uses a new
+    session generation.
+11. In **Settings**, choose **Light**, **Dark** or **System**. The change takes
+    effect immediately and persists across launches. **Reset Demo** at the bottom
+    asks for confirmation before restoring the samples and clearing access and
+    activity. Your appearance choice stays in place.
 
 The initial library has 36 items, of which 24 match Vacation + Today + Photos.
-Twelve of those are explicitly marked sample duplicates. Their repeated images
-are intentional. Dates are fixture metadata relative to the demo scenario,
+Twelve of those are explicitly marked sample duplicates. The third thumbnail
+is a fictional mortgage statement. It uses an existing sample ID so saved demo
+libraries also show it. Dates are fixture metadata relative to the demo scenario,
 not EXIF values. Grant deadlines use the actual clock. Session and 1 Hour grants
 have a one-hour upper bound; Today ends at local midnight, within 24 hours.
 Revocation, replacement or reset can end access sooner. A running task restored
@@ -162,12 +197,12 @@ If the user dismisses an activity, the app does not continually recreate it;
 Agent Access offers **Show Live Activity** to retry. Disabled system permission
 and request failures leave the in-app controls usable.
 
-The Photos tab-bar accessory and Skydive’s Dock menu read the same task state
-as the native Live Activity, independent of ActivityKit availability. If
-view access is missing, Photos shows the requirement and both surfaces hide
-Resume. On completion, Photos shows the number of photos reviewed or organized.
-The Grant can still be inspected or revoked from **Agent Access**.
-The app leaves the status bar and Dynamic Island to iOS.
+The simulated home screen, Photos tab-bar accessory and Skydive’s Dock menu
+read the same task state as the native Live Activity, independent of ActivityKit
+availability. When view access is missing, the simulated Island offers
+**Review Access** and hides **Resume**. It disappears on completion, revocation,
+expiry or reset. Photos keeps the final count and **Agent Access** still
+shows the Grant. Outside the playground, iOS displays the native Live Activity.
 
 The short local task requests finite iOS background execution time. If iOS ends
 that time, the task pauses and the last saved progress is preserved. A stale

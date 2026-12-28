@@ -2,6 +2,7 @@ import SwiftUI
 
 struct HomeScreen: View {
     let session: DemoSession
+    let isActive: Bool
     let openPhotos: () -> Void
     let openChat: () -> Void
     let openAccess: () -> Void
@@ -15,7 +16,7 @@ struct HomeScreen: View {
             VStack(spacing: 0) {
                 HomeWidgets()
                     .padding(.horizontal, iconSize * 0.42)
-                    .padding(.top, 32)
+                    .padding(.top, 28)
 
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 0), count: 4)) {
                     Button(action: openPhotos) {
@@ -30,8 +31,7 @@ struct HomeScreen: View {
                     .accessibilityIdentifier("home.settings")
                 }
                 .buttonStyle(.plain)
-                .padding(.horizontal, 17)
-                .padding(.top, 32)
+                .padding(.horizontal, 16)
 
                 Spacer(minLength: 12)
 
@@ -68,6 +68,9 @@ struct HomeScreen: View {
             if searching {
                 HomeSearch(close: { searching = false },
                            openPhotos: openPhotos, openSettings: openSettings, openChat: openChat)
+            } else if isActive && session.isAuthorized && (session.state == .running || session.state == .paused) {
+                HomeActivityIsland(session: session, openAccess: openAccess)
+                    .id(session.grantID)
             }
         }
     }
@@ -92,9 +95,19 @@ private struct HomeAppLabel<Icon: View>: View {
     var body: some View {
         VStack(spacing: 8) {
             icon().shadow(color: .black.opacity(0.16), radius: 6, y: 3)
-            Text(title).font(.caption.weight(.medium)).foregroundStyle(.white)
-                .shadow(color: .black.opacity(0.6), radius: 3)
+            HomeCaption(title: title)
         }
+    }
+}
+
+private struct HomeCaption: View {
+    let title: LocalizedStringResource
+
+    var body: some View {
+        Text(title)
+            .font(.caption.weight(.medium))
+            .foregroundStyle(.white)
+            .shadow(color: .black.opacity(0.6), radius: 3)
     }
 }
 
@@ -111,6 +124,7 @@ private struct HomeWidgets: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .aspectRatio(1, contentMode: .fit)
             .background(.regularMaterial, in: .rect(cornerRadius: 29))
+            .widgetCaption("Calendar", id: "home.widget.calendar")
             ZStack(alignment: .bottomLeading) {
                 Color.clear.overlay { Image("Travel1").resizable().scaledToFill() }
                 LinearGradient(colors: [.clear, .black.opacity(0.7)], startPoint: .center, endPoint: .bottom)
@@ -122,6 +136,19 @@ private struct HomeWidgets: View {
             .frame(maxWidth: .infinity)
             .aspectRatio(1, contentMode: .fit)
             .clipShape(.rect(cornerRadius: 29))
+            .widgetCaption("Photos", id: "home.widget.photos")
+        }
+    }
+}
+
+private extension View {
+    func widgetCaption(_ title: LocalizedStringResource, id: String) -> some View {
+        VStack(spacing: 0) {
+            self
+            HomeCaption(title: title)
+                .accessibilityIdentifier(id)
+                .padding(.top, 6)
+                .frame(minHeight: 38, alignment: .top)
         }
     }
 }
@@ -272,9 +299,9 @@ private struct HomeSearch: View {
         .accessibilityAction(.escape, close)
     }
 
-    @ViewBuilder private func result<Icon: View>(_ title: String, action: @escaping () -> Void,
+    @ViewBuilder private func result<Icon: View>(_ title: LocalizedStringResource, action: @escaping () -> Void,
                                                  @ViewBuilder icon: () -> Icon) -> some View {
-        if query.isEmpty || title.localizedCaseInsensitiveContains(query) {
+        if query.isEmpty || String(localized: title).localizedCaseInsensitiveContains(query) {
             Button {
                 close()
                 action()
@@ -289,7 +316,7 @@ private struct HomeSearch: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityIdentifier("home.result.\(title)")
+            .accessibilityIdentifier("home.result.\(title.key)")
         }
     }
 }
