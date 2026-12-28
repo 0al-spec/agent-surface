@@ -109,6 +109,11 @@ The simulated home screen keeps Photos and Settings below the two widgets.
 Messages icons are decorative. Touch and hold Skydive for **Agent Access**.
 When a task can be paused or resumed, the same menu offers that action.
 
+Close Photos and Skydive during a task to see the simulated Dynamic Island
+on the demo home screen. Tap or hold the capsule to expand it. **Pause** and
+**Resume** control the current task. **Access** opens its Grant in Photos.
+Tap the header or outside the panel, or swipe up to collapse it.
+
 The sample agent adds photos to **Skydive Picks**. It processes one authorized
 photo every two seconds when organizing, or one per second when reviewing.
 The default 24 photos take about 48 or 24 seconds respectively, excluding
@@ -192,12 +197,12 @@ If the user dismisses an activity, the app does not continually recreate it;
 Agent Access offers **Show Live Activity** to retry. Disabled system permission
 and request failures leave the in-app controls usable.
 
-The Photos tab-bar accessory and Skydive’s Dock menu read the same task state
-as the native Live Activity, independent of ActivityKit availability. If
-view access is missing, Photos shows the requirement and both surfaces hide
-Resume. On completion, Photos shows the number of photos reviewed or organized.
-The Grant can still be inspected or revoked from **Agent Access**.
-The app leaves the status bar and Dynamic Island to iOS.
+The simulated home screen, Photos tab-bar accessory and Skydive’s Dock menu
+read the same task state as the native Live Activity, independent of ActivityKit
+availability. When view access is missing, the simulated Island offers
+**Review Access** and hides **Resume**. It disappears on completion, revocation,
+expiry or reset. Photos keeps the final count and **Agent Access** still
+shows the Grant. Outside the playground, iOS displays the native Live Activity.
 
 The short local task requests finite iOS background execution time. If iOS ends
 that time, the task pauses and the last saved progress is preserved. A stale

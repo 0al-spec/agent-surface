@@ -23,7 +23,7 @@ struct DemoShell: View {
     @State private var chatRequest: DemoSheet?
 
     var body: some View {
-        HomeScreen(session: session,
+        HomeScreen(session: session, isActive: app == nil,
                    openPhotos: { app = .photos },
                    openChat: { app = .skydive },
                    openAccess: { app = .access },

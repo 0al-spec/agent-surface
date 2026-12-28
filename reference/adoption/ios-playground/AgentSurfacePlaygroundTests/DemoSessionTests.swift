@@ -6,6 +6,24 @@ import Testing
 struct DemoSessionTests {
     private var russian: Bool { Bundle.main.preferredLocalizations.first == "ru" }
 
+    @Test func islandReservesCameraAndReflowsStatusItems() {
+        var state = AgentActivityAttributes.ContentState(status: .running, progress: 9, total: 24,
+                                                        organizing: true, scope: "", expiresAt: nil)
+        let narrow = HomeIslandLayout(width: 420, state: state)
+        state.progress = 10
+        let wide = HomeIslandLayout(width: 420, state: state)
+        #expect(narrow.showsCellular && !wide.showsCellular)
+        #expect(wide.clockScale < narrow.clockScale && wide.indicatorScale < narrow.indicatorScale)
+        #expect(wide.leftSpace < narrow.leftSpace && wide.rightSpace < narrow.rightSpace)
+        state.status = .paused
+        let paused = HomeIslandLayout(width: 420, state: state)
+        #expect(paused.trailing == 0 && paused.leftSpace == narrow.leftSpace)
+        for row in [narrow, wide, paused] {
+            #expect(row.leftSpace + row.capsuleWidth + row.rightSpace == row.screenWidth)
+            #expect(row.leftSpace + row.leading == (row.screenWidth - HomeIslandLayout.cameraWidth) / 2)
+        }
+    }
+
     @Test func localizedCountsAndLegacyEvents() throws {
         let counts = [1, 2, 5, 11, 21, 22, 25]
         let items = counts.map { count in String(localized: "\(count) items") }

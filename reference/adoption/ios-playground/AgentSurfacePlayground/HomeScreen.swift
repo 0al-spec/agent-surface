@@ -2,6 +2,7 @@ import SwiftUI
 
 struct HomeScreen: View {
     let session: DemoSession
+    let isActive: Bool
     let openPhotos: () -> Void
     let openChat: () -> Void
     let openAccess: () -> Void
@@ -15,7 +16,7 @@ struct HomeScreen: View {
             VStack(spacing: 0) {
                 HomeWidgets()
                     .padding(.horizontal, iconSize * 0.42)
-                    .padding(.top, 32)
+                    .padding(.top, 28)
 
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 0), count: 4)) {
                     Button(action: openPhotos) {
@@ -30,8 +31,8 @@ struct HomeScreen: View {
                     .accessibilityIdentifier("home.settings")
                 }
                 .buttonStyle(.plain)
-                .padding(.horizontal, 17)
-                .padding(.top, 32)
+                .padding(.horizontal, 16)
+                .padding(.top, 38)
 
                 Spacer(minLength: 12)
 
@@ -68,6 +69,9 @@ struct HomeScreen: View {
             if searching {
                 HomeSearch(close: { searching = false },
                            openPhotos: openPhotos, openSettings: openSettings, openChat: openChat)
+            } else if isActive && session.isAuthorized && (session.state == .running || session.state == .paused) {
+                HomeActivityIsland(session: session, openAccess: openAccess)
+                    .id(session.grantID)
             }
         }
     }

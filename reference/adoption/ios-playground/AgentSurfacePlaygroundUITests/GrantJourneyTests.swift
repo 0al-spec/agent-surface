@@ -131,6 +131,75 @@ final class GrantJourneyTests: XCTestCase {
         XCTAssertTrue(app.buttons["grant.primary"].waitForExistence(timeout: 5))
     }
 
+    func testHomeIslandSharesProgressAndControlsWithPhotos() {
+        continueAfterFailure = false
+        let app = launchWithoutGrant()
+        let island = app.buttons["home.island"]
+        let photos = app.buttons["home.photos"]
+        let originalFrame = photos.frame
+        XCTAssertFalse(island.exists)
+        tap(photos)
+        tap(app.buttons["photos.agentAccess"])
+        chooseOrganize(in: app)
+        tap(app.buttons["grant.primary"])
+        XCTAssertTrue(app.buttons["photos.pauseResume"].waitForExistence(timeout: 5))
+        XCTAssertFalse(island.exists)
+        tap(app.buttons["photos.close"])
+        XCTAssertTrue(island.waitForExistence(timeout: 4))
+        XCTAssertEqual(photos.frame, originalFrame)
+        let count = island.value as? String
+        XCTAssertTrue(count?.contains("of 24") == true)
+        let progress = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value != %@", count ?? ""), object: island)
+        XCTAssertEqual(XCTWaiter.wait(for: [progress], timeout: 6), .completed)
+        capture("island-compact")
+        let runningFrame = island.frame
+        // The accessible hit target extends to the top of the screen.
+        if app.frame.width == 420 && app.frame.height == 912 {
+            XCTAssertEqual(runningFrame.maxY, 57, accuracy: 1)
+            XCTAssertEqual(runningFrame.minX, 120, accuracy: 1)
+            XCTAssertEqual(runningFrame.maxX, 310, accuracy: 1)
+        }
+        let wider = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            island.frame.width > runningFrame.width
+        }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [wider], timeout: 25), .completed)
+        XCTAssertGreaterThan(island.frame.width, runningFrame.width)
+        capture("island-wide")
+        island.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).press(forDuration: 0.65)
+        let control = app.buttons["home.island.pauseResume"]
+        let access = app.buttons["home.island.access"]
+        XCTAssertTrue(control.waitForExistence(timeout: 3))
+        XCTAssertEqual(control.label, "Pause")
+        XCTAssertEqual(photos.frame, originalFrame)
+        XCTAssertGreaterThanOrEqual(control.frame.height.rounded(), 44)
+        XCTAssertLessThan(control.frame.maxX, access.frame.minX)
+        capture("island-expanded")
+        tap(control)
+        XCTAssertEqual(control.label, "Resume")
+        let pausedCount = app.staticTexts["home.island.count"].label
+        XCTAssertEqual(app.buttons["home.island.collapse"].value as? String, "Agent paused")
+        capture("island-paused")
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6)).tap()
+        XCTAssertTrue(island.waitForExistence(timeout: 3))
+        XCTAssertEqual(island.value as? String, pausedCount)
+        XCTAssertLessThan(island.frame.width, runningFrame.width)
+        XCTAssertEqual(island.frame.minX, runningFrame.minX, accuracy: 1)
+        capture("island-paused-compact")
+        island.coordinate(withNormalizedOffset: CGVector(dx: 0.08, dy: 0.5)).tap()
+        tap(control)
+        XCTAssertEqual(control.label, "Pause")
+        tap(access)
+        XCTAssertTrue(app.navigationBars["Agent Access"].waitForExistence(timeout: 5))
+        XCTAssertEqual(app.buttons["activity.pauseResume"].label, "Pause")
+        XCTAssertFalse(island.exists)
+        for _ in 0..<5 where !app.buttons["activity.revoke"].isHittable { app.swipeUp() }
+        tap(app.buttons["activity.revoke"])
+        tap(app.buttons.matching(NSPredicate(format: "label == %@ AND identifier != %@", "Revoke Access", "activity.revoke")).firstMatch)
+        tap(app.buttons["photos.close"])
+        XCTAssertTrue(photos.waitForExistence(timeout: 3))
+        XCTAssertFalse(island.exists)
+    }
+
     func testOrganizingInPhotosAccessory() {
         checkActivityBar(appearance: "Light", organize: true)
     }
@@ -210,7 +279,7 @@ final class GrantJourneyTests: XCTestCase {
         XCTAssertEqual(app.buttons["photo.12"].frame.minY, scrolledPhoto.minY, accuracy: 1)
         XCTAssertTrue(app.buttons["photos.close"].isHittable)
         XCTAssertTrue(app.buttons["photos.options"].isHittable)
-        XCTAssertFalse(app.buttons["agent.island"].exists)
+        XCTAssertFalse(app.buttons["home.island"].exists)
         capture("54-bar-\(appearance.lowercased())-completed")
         tap(access)
         XCTAssertTrue(app.navigationBars["Agent Access"].waitForExistence(timeout: 3))
@@ -603,7 +672,17 @@ final class GrantJourneyTests: XCTestCase {
         XCTAssertTrue(app.buttons["photos.agentAccess"].label.contains("View access required"))
         XCTAssertFalse(app.buttons["photos.pauseResume"].exists)
         capture("55-bar-view-required")
-        tap(app.buttons["photos.agentAccess"])
+        tap(app.buttons["photos.close"])
+        let island = app.buttons["home.island"]
+        XCTAssertTrue(island.waitForExistence(timeout: 4))
+        island.coordinate(withNormalizedOffset: CGVector(dx: 0.08, dy: 0.65)).tap()
+        let access = app.buttons["home.island.access"]
+        XCTAssertTrue(access.waitForExistence(timeout: 3))
+        XCTAssertEqual(access.label, "Review Access")
+        XCTAssertFalse(app.buttons["home.island.pauseResume"].exists)
+        capture("island-locked")
+        tap(access)
+        XCTAssertTrue(app.navigationBars["Agent Access"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["View access required"].firstMatch.exists)
         XCTAssertFalse(app.buttons["activity.pauseResume"].exists)
         let review = app.buttons["activity.reviewAccess"]
