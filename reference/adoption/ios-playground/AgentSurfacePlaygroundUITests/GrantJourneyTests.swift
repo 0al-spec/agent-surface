@@ -25,6 +25,8 @@ final class GrantJourneyTests: XCTestCase {
     func testRussianChatAndGrantSurviveLanguageChange() {
         continueAfterFailure = false
         let app = launchWithoutGrant(language: russian)
+        XCTAssertEqual(app.staticTexts["home.widget.calendar"].label, "Календарь")
+        XCTAssertEqual(app.staticTexts["home.widget.photos"].label, "Фото")
         XCTAssertEqual(app.buttons["home.photos"].label, "Фото")
         tap(app.buttons["home.settings"])
         XCTAssertTrue(app.segmentedControls.buttons["Системное"].exists)
@@ -101,6 +103,14 @@ final class GrantJourneyTests: XCTestCase {
         let settings = app.buttons["home.settings"]
         let search = app.buttons["home.search"]
         capture("70-home-dock")
+        let calendarCaption = app.staticTexts["home.widget.calendar"]
+        let photosCaption = app.staticTexts["home.widget.photos"]
+        XCTAssertEqual(calendarCaption.label, "Calendar")
+        XCTAssertEqual(photosCaption.label, "Photos")
+        XCTAssertEqual(calendarCaption.frame.midY, photosCaption.frame.midY, accuracy: 1)
+        XCTAssertLessThan(calendarCaption.frame.maxY, photos.frame.minY)
+        XCTAssertLessThan(calendarCaption.frame.midX, app.frame.midX)
+        XCTAssertGreaterThan(photosCaption.frame.midX, app.frame.midX)
         XCTAssertEqual(chat.label, "Skydive")
         XCTAssertEqual(app.buttons.matching(identifier: "home.skydive").count, 1)
         XCTAssertFalse(app.staticTexts["Your photos. Your agent."].exists)
@@ -157,13 +167,15 @@ final class GrantJourneyTests: XCTestCase {
         if app.frame.width == 420 && app.frame.height == 912 {
             XCTAssertEqual(runningFrame.maxY, 57, accuracy: 1)
             XCTAssertEqual(runningFrame.minX, 120, accuracy: 1)
-            XCTAssertEqual(runningFrame.maxX, 310, accuracy: 1)
+            XCTAssertEqual(runningFrame.maxX, 308.5, accuracy: 1)
         }
         let wider = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
             island.frame.width > runningFrame.width
         }, object: nil)
         XCTAssertEqual(XCTWaiter.wait(for: [wider], timeout: 25), .completed)
         XCTAssertGreaterThan(island.frame.width, runningFrame.width)
+        // The capsule grows before the new digits finish rolling into view.
+        Thread.sleep(forTimeInterval: 0.45)
         capture("island-wide")
         island.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).press(forDuration: 0.65)
         let control = app.buttons["home.island.pauseResume"]

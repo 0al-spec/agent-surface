@@ -13,6 +13,7 @@ struct DemoSessionTests {
         state.progress = 10
         let wide = HomeIslandLayout(width: 420, state: state)
         #expect(narrow.showsCellular && !wide.showsCellular)
+        #expect(narrow.clockScale == 1 && narrow.indicatorScale == 1)
         #expect(wide.clockScale < narrow.clockScale && wide.indicatorScale < narrow.indicatorScale)
         #expect(wide.leftSpace < narrow.leftSpace && wide.rightSpace < narrow.rightSpace)
         state.status = .paused

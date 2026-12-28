@@ -32,7 +32,6 @@ struct HomeScreen: View {
                 }
                 .buttonStyle(.plain)
                 .padding(.horizontal, 16)
-                .padding(.top, 38)
 
                 Spacer(minLength: 12)
 
@@ -96,9 +95,19 @@ private struct HomeAppLabel<Icon: View>: View {
     var body: some View {
         VStack(spacing: 8) {
             icon().shadow(color: .black.opacity(0.16), radius: 6, y: 3)
-            Text(title).font(.caption.weight(.medium)).foregroundStyle(.white)
-                .shadow(color: .black.opacity(0.6), radius: 3)
+            HomeCaption(title: title)
         }
+    }
+}
+
+private struct HomeCaption: View {
+    let title: LocalizedStringResource
+
+    var body: some View {
+        Text(title)
+            .font(.caption.weight(.medium))
+            .foregroundStyle(.white)
+            .shadow(color: .black.opacity(0.6), radius: 3)
     }
 }
 
@@ -115,6 +124,7 @@ private struct HomeWidgets: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .aspectRatio(1, contentMode: .fit)
             .background(.regularMaterial, in: .rect(cornerRadius: 29))
+            .widgetCaption("Calendar", id: "home.widget.calendar")
             ZStack(alignment: .bottomLeading) {
                 Color.clear.overlay { Image("Travel1").resizable().scaledToFill() }
                 LinearGradient(colors: [.clear, .black.opacity(0.7)], startPoint: .center, endPoint: .bottom)
@@ -126,6 +136,19 @@ private struct HomeWidgets: View {
             .frame(maxWidth: .infinity)
             .aspectRatio(1, contentMode: .fit)
             .clipShape(.rect(cornerRadius: 29))
+            .widgetCaption("Photos", id: "home.widget.photos")
+        }
+    }
+}
+
+private extension View {
+    func widgetCaption(_ title: LocalizedStringResource, id: String) -> some View {
+        VStack(spacing: 0) {
+            self
+            HomeCaption(title: title)
+                .accessibilityIdentifier(id)
+                .padding(.top, 6)
+                .frame(minHeight: 38, alignment: .top)
         }
     }
 }

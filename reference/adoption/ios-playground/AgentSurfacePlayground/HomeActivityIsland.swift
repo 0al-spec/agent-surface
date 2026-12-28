@@ -12,8 +12,8 @@ struct HomeIslandLayout: Equatable {
     init(width: CGFloat, state: AgentActivityAttributes.ContentState) {
         screenWidth = width
         let digits = String(state.progress).count + String(state.total).count
-        leading = 27 + (state.status == .running && digits > 3 ? 3 : 0)
-        trailing = state.status == .running ? 18 + 6.5 * CGFloat(digits) : 0
+        leading = 28 + (state.status == .running && digits > 3 ? 3 : 0)
+        trailing = state.status == .running ? 16.5 + 6.5 * CGFloat(digits) : 0
     }
 
     var capsuleWidth: CGFloat { leading + Self.cameraWidth + trailing }
@@ -21,8 +21,9 @@ struct HomeIslandLayout: Equatable {
     var leftSpace: CGFloat { (screenWidth - Self.cameraWidth) / 2 - leading }
     var rightSpace: CGFloat { (screenWidth - Self.cameraWidth) / 2 - trailing }
     var showsCellular: Bool { rightSpace >= 106 }
-    var clockScale: CGFloat { min(1, max(0.75, leftSpace / 120)) }
-    var indicatorScale: CGFloat { min(1, max(0.72, (rightSpace - 28) / 85)) }
+    var clockScale: CGFloat { min(1, max(0.75, leftSpace / 119)) }
+    // Keep the full-size symbol group until the counter leaves less than 110 pt.
+    var indicatorScale: CGFloat { min(1, max(0.72, (rightSpace - 25) / 85)) }
 }
 
 /// SpringBoard inside the demo. ActivityKit owns the real Island outside it.
@@ -93,13 +94,13 @@ struct HomeActivityIsland: View {
             HStack(spacing: 3) {
                 TimelineView(.everyMinute) { context in
                     Text(context.date, format: .dateTime.hour(.defaultDigits(amPM: .omitted)).minute())
-                        .font(.system(size: 17, weight: .semibold))
+                        .font(.system(size: 18, weight: .semibold))
                         .lineLimit(1).minimumScaleFactor(0.75)
                         .accessibilityIdentifier("home.island.clock")
                 }
                 if layout.leftSpace >= 100 {
                     Image(systemName: "bell.slash.fill")
-                        .font(.system(size: 13))
+                        .font(.system(size: 14))
                         .accessibilityHidden(true)
                 }
             }
@@ -107,18 +108,19 @@ struct HomeActivityIsland: View {
             .padding(.leading, 8)
             .frame(width: layout.leftSpace)
             Color.clear.frame(width: layout.capsuleWidth)
-            HStack(spacing: 5) {
+            HStack(spacing: 2) {
                 if layout.showsCellular {
                     Image(systemName: "cellularbars").symbolRenderingMode(.hierarchical)
+                        .font(.system(size: 15, weight: .semibold))
                         .transition(.scale.combined(with: .opacity))
                 }
                 Image(systemName: "wifi")
-                Image(systemName: "battery.75percent").font(.system(size: 18))
+                Image(systemName: "battery.75percent").font(.system(size: 20.5))
             }
-            .font(.system(size: 14, weight: .semibold))
+            .font(.system(size: 16, weight: .semibold))
             .fixedSize()
             .scaleEffect(layout.indicatorScale)
-            .padding(.trailing, 12)
+            .padding(.trailing, 15)
             .frame(width: layout.rightSpace)
             .accessibilityHidden(true)
         }
@@ -133,14 +135,18 @@ struct HomeActivityIsland: View {
                 Image(systemName: running ? "asterisk" : state.symbol)
                     .font(.system(size: 14, weight: .medium))
                     .foregroundStyle(running ? .white : .orange)
+                    .padding(.leading, 4)
                     .frame(width: layout.leading)
                 Color.clear.frame(width: HomeIslandLayout.cameraWidth)
                 if running {
                     Text("\(state.progress)/\(state.total)")
-                        .font(.system(size: 12, weight: .medium).monospacedDigit())
+                        .font(.system(size: 13, weight: .medium).monospacedDigit())
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.9)
                         .foregroundStyle(.green)
                         .contentTransition(.numericText())
                         .animation(reduceMotion ? nil : .snappy, value: state.progress)
+                        .padding(.trailing, 6)
                         .frame(width: layout.trailing)
                 }
             }
